@@ -1,18 +1,27 @@
-from fastapi import FastAPI, Query, WebSocket, WebSocketDisconnect
+from contextlib import asynccontextmanager
+import logging
+from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from src.app.core.config import settings
 from src.app.services.llm_service import llm_service
+from src.app.memory.database import init_db
 from src.app.memory.memory_service import memory_service
 import sqlite3
 import time
 import json
 import asyncio
-import httpx
 from typing import List, Optional
 from datetime import datetime
 
-app = FastAPI(title="Alfred - Batcave Neural Interface")
+logger = logging.getLogger("alfred")
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    init_db()
+    yield
+
+app = FastAPI(title="Alfred - Batcave Neural Interface", lifespan=lifespan)
 
 # Serve static UI files
 app.mount("/static", StaticFiles(directory="src/app/static"), name="static")
@@ -105,15 +114,20 @@ async def websocket_chat(websocket: WebSocket):
                     # Stream the response
                     await stream_llm_response(prompt, websocket)
                 except Exception as e:
+                    logger.exception("WebSocket chat transmission failed")
+                    detail = getattr(e, "detail", None) or str(e) or type(e).__name__
                     await manager.send_personal_message({
                         "type": "error",
-                        "message": f"Transmission failed: {str(e)}"
+                        "message": f"Transmission failed: {detail}"
                     }, websocket)
                 finally:
-                    await manager.send_personal_message({
-                        "type": "typing",
-                        "status": False
-                    }, websocket)
+                    try:
+                        await manager.send_personal_message({
+                            "type": "typing",
+                            "status": False
+                        }, websocket)
+                    except Exception:
+                        pass
 
             elif message.get("type") == "ping":
                 await manager.send_personal_message({
@@ -125,108 +139,21 @@ async def websocket_chat(websocket: WebSocket):
         manager.disconnect(websocket)
     except Exception as e:
         manager.disconnect(websocket)
-        await manager.send_personal_message({
-            "type": "error",
-            "message": f"Connection error: {str(e)}"
-        }, websocket)
 
 async def stream_llm_response(prompt: str, websocket: WebSocket):
-    """Stream LLM response token by token via WebSocket"""
-    if not llm_service.api_key or llm_service.api_key == "your_api_key_here":
+    """Stream LLM response token by token via WebSocket."""
+    full_reply = ""
+    async for token in llm_service.stream_response(prompt):
+        full_reply += token
         await manager.send_personal_message({
-            "type": "error",
-            "message": "API Key not configured."
+            "type": "token",
+            "text": token
         }, websocket)
-        return
 
-    # 1. Save user message to memory
-    memory_service.add_message("user", prompt)
-
-    # 2. Fetch recent conversation history & long-term facts
-    history = memory_service.get_recent_history(limit=6)
-    facts = memory_service.recall_facts()
-
-    # 3. Build contents payload for Gemini including context
-    contents = []
-
-    # Add system context/facts if present
-    if facts:
-        facts_str = "Known facts about user/project:\n" + "\n".join([f"- {k}: {v}" for k, v in facts.items()])
-        contents.append({"role": "user", "parts": [{"text": facts_str}]})
-        contents.append({"role": "model", "parts": [{"text": "Understood. I will keep these facts in mind."}]})
-
-    # Add recent conversation history
-    for msg in history:
-        role = "user" if msg["role"] == "user" else "model"
-        contents.append({"role": role, "parts": [{"text": msg["content"]}]})
-
-    headers = {"Content-Type": "application/json"}
-    params = {"key": llm_service.api_key}
-    payload = {
-        "contents": contents,
-        "systemInstruction": {
-            "parts": [{"text": llm_service.system_instruction}]
-        },
-        "generationConfig": {
-            "temperature": 0.7,
-            "topP": 0.8,
-            "topK": 40,
-            "maxOutputTokens": 2048,
-        }
-    }
-
-    # Stream response from Gemini
-    max_retries = 3
-    for attempt in range(max_retries):
-        try:
-            async with httpx.AsyncClient() as client:
-                async with client.stream(
-                    "POST",
-                    llm_service.api_url.replace(":generateContent", ":streamGenerateContent"),
-                    json=payload,
-                    params=params,
-                    headers=headers,
-                    timeout=60.0
-                ) as response:
-                    response.raise_for_status()
-
-                    full_reply = ""
-                    async for line in response.aiter_lines():
-                        if line.startswith("data: "):
-                            try:
-                                data = json.loads(line[6:])
-                                if "candidates" in data and data["candidates"]:
-                                    candidate = data["candidates"][0]
-                                    if "content" in candidate and "parts" in candidate["content"]:
-                                        for part in candidate["content"]["parts"]:
-                                            if "text" in part:
-                                                token = part["text"]
-                                                full_reply += token
-                                                await manager.send_personal_message({
-                                                    "type": "token",
-                                                    "text": token
-                                                }, websocket)
-                            except json.JSONDecodeError:
-                                continue
-
-                    # Save complete response to memory
-                    if full_reply.strip():
-                        memory_service.add_message("model", full_reply)
-
-                    # Send completion signal
-                    await manager.send_personal_message({
-                        "type": "complete",
-                        "full_response": full_reply
-                    }, websocket)
-                    return
-
-        except (httpx.HTTPStatusError, httpx.RequestError) as e:
-            if attempt < max_retries - 1:
-                await asyncio.sleep(2 ** attempt)
-                continue
-            raise HTTPException(status_code=502, detail="Service temporarily unavailable. Please try again.")
-        except Exception as e:
-            raise HTTPException(status_code=500, detail=f"Internal LLM Error: {str(e)}")
+    await manager.send_personal_message({
+        "type": "complete",
+        "full_response": full_reply
+    }, websocket)
 
 @app.post("/memory/fact")
 async def store_fact(key: str, value: str, importance: int = 1):

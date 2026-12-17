@@ -3,350 +3,446 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <meta name="theme-color" content="#0a0b0e">
-    <title>ALFRED — Batcave Neural Interface</title>
-    <link rel="stylesheet" href="/static/css/style.css">
-    <link rel="stylesheet" href="/static/css/layout.css">
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link href="https://fonts.googleapis.com/css2?family=Orbitron:wght@400;500;600;700;900&family=Rajdhani:wght@300;400;500;600;700&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+    <meta name="theme-color" content="#111214">
+    <title>Alfred - Chat</title>
+    <link rel="stylesheet" href="/static/css/simple.css">
 </head>
-<body>
-    <!-- Atmospheric Layers -->
-    <div class="atmosphere" id="atmosphere">
-        <canvas class="particle-canvas" id="particle-canvas"></canvas>
-        <div class="scanlines"></div>
-        <div class="vignette"></div>
-        <div class="ambient-glow" id="ambient-glow"></div>
-    </div>
+<body data-theme="dark">
 
-    <!-- Boot Sequence -->
-    <div id="boot-screen" class="boot-screen" role="status" aria-live="polite">
-        <div class="boot-core">
-            <svg class="boot-symbol" viewBox="0 0 120 120" aria-hidden="true">
-                <defs>
-                    <filter id="core-glow">
-                        <feGaussianBlur stdDeviation="3" result="blur"/>
-                        <feMerge>
-                            <feMergeNode in="blur"/>
-                            <feMergeNode in="SourceGraphic"/>
-                        </feMerge>
-                    </filter>
-                </defs>
-                <ellipse cx="60" cy="60" rx="48" ry="28" fill="none" stroke="url(#gold-gradient)" stroke-width="2" filter="url(#core-glow)"/>
-                <path d="M60 22 L60 52 M40 42 L80 42" stroke="url(#gold-gradient)" stroke-width="2.5" stroke-linecap="round" filter="url(#core-glow)"/>
-                <ellipse cx="60" cy="60" rx="36" ry="18" fill="none" stroke="url(#gold-gradient)" stroke-width="1.5" opacity="0.6"/>
-                <defs>
-                    <linearGradient id="gold-gradient" x1="0%" y1="0%" x2="100%" y2="100%">
-                        <stop offset="0%" stop-color="#d4af37"/>
-                        <stop offset="50%" stop-color="#f5c542"/>
-                        <stop offset="100%" stop-color="#b8942e"/>
-                    </linearGradient>
-                </defs>
-            </svg>
-            <div class="boot-rings">
-                <div class="boot-ring r1"></div>
-                <div class="boot-ring r2"></div>
-                <div class="boot-ring r3"></div>
-            </div>
+<div class="app">
+
+    <!-- Sidebar -->
+    <aside class="sidebar" aria-label="Main navigation">
+        <div class="sidebar-header">
+            <h2 class="sidebar-title">Alfred</h2>
+            <button class="sidebar-toggle" aria-label="Collapse sidebar" onclick="toggleSidebar()">
+                <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
         </div>
-        <div class="boot-text" id="boot-text">INITIALIZING NEURAL CORE...</div>
-        <div class="boot-progress">
-            <div class="boot-progress-bar" id="boot-progress-bar"></div>
-        </div>
-        <div class="boot-subtext">SECURE LINK ESTABLISHED • ENCRYPTION: AES-256-GCM</div>
-    </div>
-
-    <!-- Main Interface -->
-    <div id="app" class="app hidden" role="main">
-        <!-- Header / HUD -->
-        <header class="hud-header" role="banner">
-            <div class="hud-left">
-                <div class="logo-mark" id="logo-mark" aria-label="Alfred Status">
-                    <svg class="logo-symbol" viewBox="0 0 60 60" aria-hidden="true">
-                        <ellipse cx="30" cy="30" rx="24" ry="14" fill="none" stroke="currentColor" stroke-width="1.5"/>
-                        <path d="M30 11 L30 26 M18 21 L42 21" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
-                        <ellipse cx="30" cy="30" rx="16" ry="8" fill="none" stroke="currentColor" stroke-width="1" opacity="0.5"/>
-                    </svg>
-                    <div class="logo-pulse"></div>
-                    <div class="status-ring" id="status-ring"></div>
-                </div>
-                <div class="title-block">
-                    <h1 class="title">ALFRED</h1>
-                    <span class="subtitle">NEURAL INTERFACE v2.0</span>
-                    <div class="version-tag">BATCAVE OPERATIONS</div>
-                </div>
-            </div>
-            <div class="hud-center">
-                <div class="core-status" id="core-status">
-                    <span class="status-indicator" id="status-indicator"></span>
-                    <span class="status-text" id="status-text">CORE ONLINE</span>
-                    <span class="latency" id="latency-display"><span id="latency-value">0</span>ms</span>
-                </div>
-            </div>
-            <div class="hud-right">
-                <div class="system-clock" id="system-clock" aria-live="off">
-                    <span class="clock-time" id="clock-time">00:00:00</span>
-                    <span class="clock-date" id="clock-date">2026.12.14</span>
-                </div>
-                <button class="ctrl-btn" id="theme-toggle" aria-label="Toggle interface density" title="Interface Density [Ctrl+D]">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="12" cy="12" r="5"/><path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/></svg>
-                </button>
-                <button class="ctrl-btn" id="voice-toggle" aria-label="Toggle voice input" title="Voice Input [Ctrl+V]">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-6 0z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2"/><line x1="12" y1="19" x2="12" y2="22"/><line x1="8" y1="22" x2="16" y2="22"/></svg>
-                </button>
-                <button class="ctrl-btn danger" id="purge-btn" aria-label="Purge memory" title="Purge Session [Ctrl+Shift+P]">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
-                </button>
-            </div>
-        </header>
-
-        <!-- Main Grid -->
-        <main class="hud-main" id="hud-main">
-            <!-- Left Panel: Neural Vitals -->
-            <aside class="panel panel-left" aria-label="System Vitals">
-                <div class="panel-header">
-                    <h2 class="panel-title">NEURAL VITALS</h2>
-                    <div class="panel-badge" id="vitals-badge">NOMINAL</div>
-                </div>
-                <div class="vitals-grid" id="vitals-grid">
-                    <div class="vital-card" data-vital="cortex">
-                        <div class="vital-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 2a3 3 0 0 0-3 3v7a3 3 0 0 0 6 0V5a3 3 0 0 0-6 0z"/><path d="M5 10v8a5 5 0 0 0 10 0v-8"/></svg>
-                        </div>
-                        <div class="vital-info">
-                            <span class="vital-name">CORTEX</span>
-                            <span class="vital-value" id="vital-cortex">96%</span>
-                        </div>
-                        <div class="vital-bar"><div class="vital-fill" id="fill-cortex" style="width: 96%"></div></div>
-                    </div>
-                    <div class="vital-card" data-vital="memory">
-                        <div class="vital-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><rect x="2" y="6" width="20" height="12" rx="2"/><path d="M6 6v-2a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v2"/></svg>
-                        </div>
-                        <div class="vital-info">
-                            <span class="vital-name">MEMORY BANK</span>
-                            <span class="vital-value" id="vital-memory">42%</span>
-                        </div>
-                        <div class="vital-bar"><div class="vital-fill" id="fill-memory" style="width: 42%"></div></div>
-                    </div>
-                    <div class="vital-card" data-vital="reasoning">
-                        <div class="vital-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><polygon points="12 2 22 8.5 22 15.5 12 22 2 15.5 2 8.5"/><path d="M12 22V12M22 8.5L12 15.5L2 8.5"/></svg>
-                        </div>
-                        <div class="vital-info">
-                            <span class="vital-name">REASONING ENGINE</span>
-                            <span class="vital-value" id="vital-reasoning">88%</span>
-                        </div>
-                        <div class="vital-bar"><div class="vital-fill" id="fill-reasoning" style="width: 88%"></div></div>
-                    </div>
-                    <div class="vital-card" data-vital="link">
-                        <div class="vital-icon">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 12.79A9 9 0 1 1 14.21 3 3 3 0 0 0 12 6 3 3 0 0 0 12 6 9 9 0 0 1 21 12.79z"/></svg>
-                        </div>
-                        <div class="vital-info">
-                            <span class="vital-name">SECURE LINK</span>
-                            <span class="vital-value" id="vital-link">ENCRYPTED</span>
-                        </div>
-                        <div class="vital-bar"><div class="vital-fill" id="fill-link" style="width: 100%"></div></div>
-                    </div>
-                </div>
-
-                <div class="panel-divider"></div>
-
-                <!-- Memory Status -->
-                <div class="panel-header">
-                    <h2 class="panel-title">MEMORY STATUS</h2>
-                </div>
-                <div class="memory-grid">
-                    <div class="memory-stat">
-                        <span class="memory-value" id="stat-messages">0</span>
-                        <span class="memory-label">MESSAGES</span>
-                        <div class="memory-bar"><div class="memory-fill" id="memory-msg-fill"></div></div>
-                    </div>
-                    <div class="memory-stat">
-                        <span class="memory-value" id="stat-facts">0</span>
-                        <span class="memory-label">FACTS STORED</span>
-                        <div class="memory-bar"><div class="memory-fill" id="memory-fact-fill"></div></div>
-                    </div>
-                    <div class="memory-stat">
-                        <span class="memory-value" id="stat-session">0.0h</span>
-                        <span class="memory-label">SESSION TIME</span>
-                        <div class="memory-bar"><div class="memory-fill" id="memory-time-fill"></div></div>
-                    </div>
-                </div>
-
-                <!-- Neural Pathway Visualization -->
-                <div class="panel-divider"></div>
-                <div class="panel-header">
-                    <h2 class="panel-title">NEURAL PATHWAYS</h2>
-                </div>
-                <div class="pathway-canvas" id="pathway-canvas"></div>
-            </aside>
-
-            <!-- Center: Chat Interface -->
-            <section class="chat-panel" aria-label="Neural Communication">
-                <div class="chat-header">
-                    <div class="chat-status">
-                        <span class="chat-dot" id="chat-dot"></span>
-                        <span class="chat-state" id="chat-state">NEURAL LINK ACTIVE</span>
-                    </div>
-                    <div class="chat-controls">
-                        <button class="chat-btn" id="clear-chat" aria-label="Clear conversation" title="Clear [Ctrl+L]">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M3 6h18M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
+        <div class="sidebar-content" id="sidebar-content">
+            <nav>
+                <ul>
+                    <li>
+                        <button class="sidebar-nav-item active" onclick="setActiveNav('home', this)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 12l2-2m6 4l2-2m6 4l2-2m-6-4l2 2m6 4l2 2m-6-4l2 2m6 4l2 2M9 10v10m-7-7v10M21 10v10m7-7v10"></path>
+                            </svg>
+                            <span class="nav-label">Home</span>
                         </button>
-                        <button class="chat-btn" id="export-chat" aria-label="Export conversation" title="Export [Ctrl+E]">
-                            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="7 10 12 15 17 10"/><line x1="12" y1="15" x2="12" y2="3"/></svg>
+                    </li>
+                    <li>
+                        <button class="sidebar-nav-item" onclick="setActiveNav('projects', this)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M3 3v2h2v18h14v-2h-6l-5-5H7l-5 5H3zm18-3c0-3.3-2.7-6-6-6s-6 2.7-6 6v2h16v-2zM5 7h14v2H5v-2zm0 4h14v2H5v-2zm0 4h14v2H5v-2z"></path>
+                            </svg>
+                            <span class="nav-label">Projects</span>
                         </button>
-                    </div>
-                </div>
-
-                <div class="chat-scroll" id="chat-scroll" role="log" aria-live="polite" aria-label="Conversation">
-                    <!-- Messages injected here -->
-                </div>
-
-                <!-- Input Area -->
-                <div class="chat-input-zone">
-                    <div class="input-wrapper" id="input-wrapper">
-                        <span class="input-prefix" aria-hidden="true">&gt;</span>
-                        <textarea
-                            id="chat-input"
-                            placeholder="Speak to Alfred..."
-                            autocomplete="off"
-                            spellcheck="false"
-                            rows="1"
-                            aria-label="Message input"
-                        ></textarea>
-                        <div class="input-suffix">
-                            <button class="input-btn" id="attach-btn" aria-label="Attach data" title="Attach [Ctrl+U]">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
-                            </button>
-                            <button class="input-btn primary" id="send-btn" aria-label="Transmit" title="Send [Enter]">
-                                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M22 2L11 13M22 2l-7 20-4-9-9-4 22-7z"/></svg>
-                            </button>
-                        </div>
-                    </div>
-                    <div class="input-hints">
-                        <span class="hint" id="hint-text">AWAITING INPUT — ALL SYSTEMS SECURE</span>
-                        <div class="shortcuts" id="shortcuts">
-                            <kbd>Enter</kbd><span>Send</span>
-                            <kbd>⇧Enter</kbd><span>New line</span>
-                            <kbd>Ctrl+D</kbd><span>Density</span>
-                            <kbd>Ctrl+Shift+N</kbd><span>AI Plan</span>
-                            <kbd>Ctrl+V</kbd><span>Voice</span>
-                            <kbd>Ctrl+Shift+P</kbd><span>Purge</span>
-                        </div>
-                    </div>
-                </div>
-            </section>
-
-            <!-- Right Panel: Core Directives & Visualization -->
-            <aside class="panel panel-right" aria-label="Core Systems">
-                <div class="panel-header">
-                    <h2 class="panel-title">CORE DIRECTIVES</h2>
-                </div>
-                <ul class="directives" id="directives">
-                    <li data-index="0"><span class="d-num">01</span><span class="d-text">Independent Reasoning</span><span class="d-state active"></span></li>
-                    <li data-index="1"><span class="d-num">02</span><span class="d-text">Self-Criticism</span><span class="d-state active"></span></li>
-                    <li data-index="2"><span class="d-num">03</span><span class="d-text">Critical Thinking</span><span class="d-state active"></span></li>
-                    <li data-index="3"><span class="d-num">04</span><span class="d-text">Autonomous Planning</span><span class="d-state active"></span></li>
-                    <li data-index="4"><span class="d-num">05</span><span class="d-text">Long-Term Memory</span><span class="d-state active"></span></li>
-                    <li data-index="5"><span class="d-num">06</span><span class="d-text">Research &amp; Discovery</span><span class="d-state active"></span></li>
-                    <li data-index="6"><span class="d-num">07</span><span class="d-text">Threat Assessment</span><span class="d-state"></span></li>
-                    <li data-index="7"><span class="d-num">08</span><span class="d-text">Protocol Enforcement</span><span class="d-state"></span></li>
+                    </li>
+                    <li>
+                        <button class="sidebar-nav-item" onclick="setActiveNav('memory', this)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <circle cx="12" cy="12" r="10"></circle>
+                                <polyline points="12 6 12 12 16 14"></polyline>
+                            </svg>
+                            <span class="nav-label">Memory</span>
+                        </button>
+                    </li>
+                    <li>
+                        <button class="sidebar-nav-item" onclick="setActiveNav('settings', this)">
+                            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                                <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
+                            </svg>
+                            <span class="nav-label">Settings</span>
+                        </button>
+                    </li>
                 </ul>
-
-                <div class="panel-divider"></div>
-
-                <!-- Core Visualization -->
-                <div class="panel-header">
-                    <h2 class="panel-title">NEURAL CORE</h2>
-                </div>
-                <div class="core-visualization" id="core-visualization">
-                    <div class="core-layers">
-                        <div class="core-layer" data-depth="1"></div>
-                        <div class="core-layer" data-depth="2"></div>
-                        <div class="core-layer" data-depth="3"></div>
-                        <div class="core-layer" data-depth="4"></div>
-                    </div>
-                    <div class="core-center" id="core-center">
-                        <span class="core-letter">A</span>
-                        <div class="core-pulse"></div>
-                    </div>
-                    <div class="core-particles" id="core-particles"></div>
-                    <svg class="core-svg" viewBox="0 0 200 200" aria-hidden="true">
-                        <defs>
-                            <filter id="core-glow-svg">
-                                <feGaussianBlur stdDeviation="4" result="blur"/>
-                                <feMerge><feMergeNode in="blur"/><feMergeNode in="SourceGraphic"/></feMerge>
-                            </filter>
-                        </defs>
-                        <circle class="core-orbit" cx="100" cy="100" r="65" fill="none" stroke="url(#gold-gradient)" stroke-width="0.5" opacity="0.3"/>
-                        <circle class="core-orbit" cx="100" cy="100" r="85" fill="none" stroke="url(#gold-gradient)" stroke-width="0.5" opacity="0.2"/>
-                        <circle class="core-orbit" cx="100" cy="100" r="95" fill="none" stroke="url(#gold-gradient)" stroke-width="0.5" opacity="0.15"/>
-                    </svg>
-                </div>
-
-                <!-- Threat Assessment -->
-                <div class="panel-divider"></div>
-                <div class="panel-header">
-                    <h2 class="panel-title">THREAT ASSESSMENT</h2>
-                </div>
-                <div class="threat-level" id="threat-level">
-                    <div class="threat-meter">
-                        <div class="threat-fill" id="threat-fill" style="width: 5%"></div>
-                    </div>
-                    <div class="threat-info">
-                        <span class="threat-label">CURRENT LEVEL</span>
-                        <span class="threat-value" id="threat-value">MINIMAL</span>
-                    </div>
-                </div>
-
-                <!-- Autonomous Planning Panel -->
-                <div class="panel-divider"></div>
-                <div class="panel-header">
-                    <h2 class="panel-title">AUTONOMOUS PLANNING</h2>
-                    <button class="panel-btn" id="create-plan-btn" aria-label="Create new plan" title="New Plan [Ctrl+N]">
-                        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M12 5v14M5 12h14"/></svg>
-                    </button>
-                </div>
-                <div class="planning-panel" id="planning-panel">
-                    <div class="planning-stats">
-                        <span class="planning-stat" id="plan-active-count">0 ACTIVE</span>
-                        <span class="planning-stat" id="plan-complete-count">COMPLETED</span>
-                    </div>
-                    <div class="plans-list" id="plans-list">
-                        <div class="plan-placeholder">No active plans. Ask Alfred to create one.</div>
-                    </div>
-                </div>
-            </aside>
-        </main>
-
-        <!-- Notification Toast Container -->
-        <div class="toast-container" id="toast-container" aria-live="polite"></div>
-    </div>
-
-    <!-- AI Plan Generation Modal -->
-    <div id="prompt-modal" class="hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title" aria-describedby="modal-description">
-        <div class="modal-backdrop"></div>
-        <div class="modal-container">
-            <div class="modal-header">
-                <h2 class="modal-title" id="modal-title">AI PLAN GENERATION</h2>
-                <button class="modal-close" id="modal-close" aria-label="Close modal">
-                    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M18 6L6 18M6 6l12 12"/></svg>
+            </nav>
+            <div class="new-chat-wrap" style="margin-top: var(--space-lg); padding-top: var(--space-lg); border-top: 1px solid var(--border-subtle);">
+                <button class="new-chat-btn" id="new-chat-btn" onclick="newChat()" style="width: 100%; padding: var(--chat-padding) var(--panel-padding); background: var(--bg-glass); border: 1px solid var(--border-subtle); border-radius: var(--radius-md); color: var(--text-primary); font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.5px; cursor: pointer; transition: all var(--transition-fast);">
+                    New Chat
                 </button>
             </div>
-            <div class="modal-body">
-                <label class="modal-label" for="prompt-input">Describe your objective</label>
-                <textarea id="prompt-input" placeholder="e.g., Prepare the Batmobile for patrol" spellcheck="false" aria-describedby="modal-description"></textarea>
-                <div class="modal-hint">Alfred will generate a multi-step plan from this prompt</div>
-            </div>
-            <div class="modal-actions">
-                <button class="modal-btn" id="modal-cancel">Cancel</button>
-                <button class="modal-btn primary" id="modal-generate">Generate Plan</button>
+        </div>
+    </aside>
+
+    <!-- Main Content -->
+    <main class="main-content">
+        <!-- Welcome Screen / Chat Area -->
+        <div class="welcome-screen" id="welcome-screen">
+            <div class="welcome-content">
+                <span class="welcome-icon">🏛️</span>
+                <h3 class="welcome-title">Good evening. How may I assist you?</h3>
+                <p class="welcome-subtitle">You're speaking with Alfred, your personalized AI assistant.</p>
             </div>
         </div>
-    </div>
 
-    <script src="/static/js/app.js"></script>
+        <!-- Chat Messages -->
+        <div class="chat-messages" id="chat-messages">
+            <!-- Messages will be injected here -->
+        </div>
+
+        <!-- Thinking Indicator -->
+        <div class="thinking-indicator" id="thinking-indicator" style="display: none;">
+            <div class="thinking-dots">
+                <span class="thinking-dot"></span>
+                <span class="thinking-dot"></span>
+                <span class="thinking-dot"></span>
+            </div>
+            <span class="thinking-text">Alfred is thinking...</span>
+        </div>
+
+        <!-- Chat Input Composer -->
+        <div class="chat-input">
+            <form class="chat-form" id="chat-form">
+                <textarea
+                    id="chat-input"
+                    class="chat-textarea"
+                    rows="1"
+                    placeholder="Message Alfred... (Enter to send, Shift+Enter for new line)"
+                    aria-label="Message Alfred"
+                ></textarea>
+                <button type="submit" class="send-btn" id="send-btn" aria-label="Send message">
+                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                        <line x1="22" y1="2" x2="11" y2="13"></line>
+                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                    </svg>
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Assistant Info Panel (optional) -->
+    <aside class="assistant-panel" aria-label="Assistant information">
+        <div class="panel-section">
+            <div class="panel-header">
+                <span class="panel-title">Alfred</span>
+                <span class="panel-badge">Online</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Status</span>
+                <span class="stat-value">Ready</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Memory</span>
+                <span class="stat-value">Active</span>
+            </div>
+        </div>
+    </aside>
+
+</div>
+
+<script>
+/* Batman-inspired Alfred Interface - Dark Theme */
+let ws = null;
+let reconnectAttempts = 0;
+const maxReconnectAttempts = 5;
+let isSending = false;
+let activeAssistantMsg = null;
+let activeAssistantTextEl = null;
+
+document.addEventListener('DOMContentLoaded', function() {
+    initMessages();
+    initInput();
+    initWebSocket();
+});
+
+// Message initialization
+function initMessages() {
+    const chatMessages = document.getElementById('chat-messages');
+    if (chatMessages.children.length === 0) {
+        showWelcomeScreen();
+    }
+}
+
+function showWelcomeScreen() {
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const chatMessages = document.getElementById('chat-messages');
+    if (welcomeScreen) welcomeScreen.style.display = 'flex';
+    if (chatMessages) chatMessages.style.display = 'none';
+}
+
+function hideWelcomeScreen() {
+    const welcomeScreen = document.getElementById('welcome-screen');
+    const chatMessages = document.getElementById('chat-messages');
+    if (welcomeScreen) welcomeScreen.style.display = 'none';
+    if (chatMessages) chatMessages.style.display = 'flex';
+}
+
+function setSendingState(sending) {
+    isSending = sending;
+    const sendBtn = document.getElementById('send-btn');
+    if (sendBtn) sendBtn.disabled = sending;
+}
+
+// WebSocket connection
+function initWebSocket() {
+    const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+    const wsUrl = `${protocol}//${window.location.host}/ws/chat`;
+
+    ws = new WebSocket(wsUrl);
+
+    ws.onopen = function() {
+        console.log('WebSocket connected');
+        reconnectAttempts = 0;
+        ws.send(JSON.stringify({ type: 'ping' }));
+    };
+
+    ws.onmessage = function(event) {
+        try {
+            const data = JSON.parse(event.data);
+            handleWebSocketMessage(data);
+        } catch (e) {
+            console.error('Failed to parse WebSocket message:', e);
+        }
+    };
+
+    ws.onclose = function() {
+        console.log('WebSocket disconnected');
+        if (reconnectAttempts < maxReconnectAttempts) {
+            reconnectAttempts++;
+            setTimeout(initWebSocket, 1000 * reconnectAttempts);
+        }
+    };
+
+    ws.onerror = function(error) {
+        console.error('WebSocket error:', error);
+    };
+}
+
+function handleWebSocketMessage(data) {
+    switch (data.type) {
+        case 'connected':
+            break;
+        case 'token':
+            hideThinkingIndicator();
+            appendToken(data.text);
+            break;
+        case 'complete':
+            if (activeAssistantTextEl && data.full_response && !activeAssistantTextEl.textContent) {
+                activeAssistantTextEl.textContent = data.full_response;
+            }
+            activeAssistantMsg = null;
+            activeAssistantTextEl = null;
+            hideThinkingIndicator();
+            setSendingState(false);
+            break;
+        case 'typing':
+            if (data.status && (!activeAssistantTextEl || !activeAssistantTextEl.textContent)) {
+                showThinkingIndicator();
+            } else if (!data.status) {
+                hideThinkingIndicator();
+            }
+            break;
+        case 'error':
+            console.error('Server error:', data.message);
+            if (activeAssistantMsg && activeAssistantTextEl && !activeAssistantTextEl.textContent) {
+                activeAssistantMsg.remove();
+            }
+            activeAssistantMsg = null;
+            activeAssistantTextEl = null;
+            hideThinkingIndicator();
+            setSendingState(false);
+            addErrorMessage(data.message);
+            break;
+        case 'pong':
+            break;
+    }
+}
+
+function appendToken(token) {
+    const chatMessages = document.getElementById('chat-messages');
+    if (activeAssistantTextEl) {
+        activeAssistantTextEl.textContent += token;
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    }
+}
+
+// Input handling
+function initInput() {
+    const chatInput = document.getElementById('chat-input');
+    const chatForm = document.getElementById('chat-form');
+
+    if (!chatInput || !chatForm) return;
+
+    chatInput.addEventListener('input', function() {
+        chatInput.style.height = 'auto';
+        chatInput.style.height = Math.min(chatInput.scrollHeight, 180) + 'px';
+    });
+
+    chatForm.addEventListener('submit', function(e) {
+        e.preventDefault();
+        sendMessage();
+    });
+
+    chatInput.addEventListener('keydown', function(e) {
+        if (e.key === 'Enter' && !e.shiftKey) {
+            e.preventDefault();
+            sendMessage();
+        }
+    });
+
+    chatInput.focus();
+}
+
+function sendMessage() {
+    if (isSending) return;
+
+    const chatInput = document.getElementById('chat-input');
+    const text = chatInput.value.trim();
+    if (!text) return;
+
+    const chatMessages = document.getElementById('chat-messages');
+    hideWelcomeScreen();
+
+    // Add user message
+    const userMsg = document.createElement('div');
+    userMsg.className = 'message user';
+    userMsg.innerHTML = `
+        <div class="message-header">
+            <span class="message-sender">Nasaroddin</span>
+            <span class="message-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
+        </div>
+        <div class="message-text">${escapeHtml(text)}</div>
+    `;
+    chatMessages.appendChild(userMsg);
+
+    // Clear and reset composer
+    chatInput.value = '';
+    chatInput.style.height = 'auto';
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    setSendingState(true);
+    showThinkingIndicator();
+
+    // Create placeholder for assistant response
+    const assistantMsg = document.createElement('div');
+    assistantMsg.className = 'message assistant';
+    assistantMsg.innerHTML = `
+        <div class="message-header">
+            <span class="message-sender">Alfred</span>
+            <span class="message-time">${new Date().toLocaleTimeString([], {hour: '2-digit', minute: '2-digit'})}</span>
+        </div>
+        <div class="message-text"></div>
+    `;
+    chatMessages.appendChild(assistantMsg);
+    activeAssistantMsg = assistantMsg;
+    activeAssistantTextEl = assistantMsg.querySelector('.message-text');
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+
+    // Send via WebSocket, or fallback to REST
+    if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify({ type: 'chat', prompt: text }));
+    } else {
+        sendMessageRest(text);
+    }
+}
+
+async function sendMessageRest(text) {
+    try {
+        const response = await fetch('/chat', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ prompt: text })
+        });
+        const data = await response.json().catch(() => ({}));
+
+        if (!response.ok) {
+            throw new Error(data.detail || `HTTP ${response.status}`);
+        }
+
+        if (activeAssistantTextEl && data.response) {
+            activeAssistantTextEl.textContent = data.response;
+        }
+        const chatMessages = document.getElementById('chat-messages');
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    } catch (e) {
+        console.error('REST chat failed:', e);
+        if (activeAssistantMsg && activeAssistantTextEl && !activeAssistantTextEl.textContent) {
+            activeAssistantMsg.remove();
+        }
+        addErrorMessage(e.message || 'Failed to get response from Alfred.');
+    } finally {
+        activeAssistantMsg = null;
+        activeAssistantTextEl = null;
+        hideThinkingIndicator();
+        setSendingState(false);
+    }
+}
+
+function newChat() {
+    const chatMessages = document.getElementById('chat-messages');
+    const chatInput = document.getElementById('chat-input');
+
+    activeAssistantMsg = null;
+    activeAssistantTextEl = null;
+    hideThinkingIndicator();
+    setSendingState(false);
+
+    if (chatMessages) {
+        chatMessages.innerHTML = '';
+    }
+    showWelcomeScreen();
+
+    if (chatInput) {
+        chatInput.value = '';
+        chatInput.style.height = 'auto';
+        chatInput.focus();
+    }
+}
+
+function showThinkingIndicator() {
+    const indicator = document.getElementById('thinking-indicator');
+    if (indicator) {
+        indicator.style.display = 'flex';
+    }
+}
+
+function hideThinkingIndicator() {
+    const indicator = document.getElementById('thinking-indicator');
+    if (indicator) {
+        indicator.style.display = 'none';
+    }
+}
+
+function addErrorMessage(message) {
+    const chatMessages = document.getElementById('chat-messages');
+    hideWelcomeScreen();
+    const errorMsg = document.createElement('div');
+    errorMsg.className = 'message error';
+    errorMsg.innerHTML = `<div class="message-text">Error: ${escapeHtml(message)}</div>`;
+    chatMessages.appendChild(errorMsg);
+    chatMessages.scrollTop = chatMessages.scrollHeight;
+}
+
+function escapeHtml(text) {
+    const div = document.createElement('div');
+    div.textContent = text;
+    return div.innerHTML;
+}
+
+// Sidebar navigation
+function setActiveNav(section, btnEl) {
+    const items = document.querySelectorAll('.sidebar-nav-item');
+    items.forEach(item => item.classList.remove('active'));
+    if (btnEl) {
+        btnEl.classList.add('active');
+    }
+}
+
+// Toggle sidebar
+function toggleSidebar() {
+    const sidebar = document.querySelector('.sidebar');
+    const mainContent = document.querySelector('.main-content');
+    if (!sidebar || !mainContent) return;
+
+    sidebar.classList.toggle('collapsed');
+    mainContent.classList.toggle('main-expanded');
+}
+</script>
+
 </body>
 </html>
