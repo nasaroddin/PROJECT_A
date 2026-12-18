@@ -2,10 +2,10 @@
 <html lang="en">
 <head>
     <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, interactive-widget=resizes-content">
     <meta name="theme-color" content="#111214">
     <title>Alfred - Chat</title>
-    <link rel="stylesheet" href="/static/css/simple.css">
+    <link rel="stylesheet" href="/static/css/simple.css?v=20261218b">
 </head>
 <body data-theme="dark">
 
@@ -27,7 +27,7 @@
             <nav>
                 <ul>
                     <li>
-                        <button class="sidebar-nav-item active" onclick="setActiveNav('home', this)">
+                        <button class="sidebar-nav-item active" data-section="home" onclick="setActiveNav('home', this)">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M3 12l2-2m6 4l2-2m6 4l2-2m-6-4l2 2m6 4l2 2m-6-4l2 2m6 4l2 2M9 10v10m-7-7v10M21 10v10m7-7v10"></path>
                             </svg>
@@ -35,7 +35,7 @@
                         </button>
                     </li>
                     <li>
-                        <button class="sidebar-nav-item" onclick="setActiveNav('projects', this)">
+                        <button class="sidebar-nav-item" data-section="projects" onclick="setActiveNav('projects', this)">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M3 3v2h2v18h14v-2h-6l-5-5H7l-5 5H3zm18-3c0-3.3-2.7-6-6-6s-6 2.7-6 6v2h16v-2zM5 7h14v2H5v-2zm0 4h14v2H5v-2zm0 4h14v2H5v-2z"></path>
                             </svg>
@@ -43,7 +43,7 @@
                         </button>
                     </li>
                     <li>
-                        <button class="sidebar-nav-item" onclick="setActiveNav('memory', this)">
+                        <button class="sidebar-nav-item" data-section="memory" onclick="setActiveNav('memory', this)">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <circle cx="12" cy="12" r="10"></circle>
                                 <polyline points="12 6 12 12 16 14"></polyline>
@@ -52,7 +52,7 @@
                         </button>
                     </li>
                     <li>
-                        <button class="sidebar-nav-item" onclick="setActiveNav('settings', this)">
+                        <button class="sidebar-nav-item" data-section="settings" onclick="setActiveNav('settings', this)">
                             <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                                 <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"></path>
                             </svg>
@@ -66,53 +66,197 @@
                     New Chat
                 </button>
             </div>
+            <div class="sessions-section" aria-label="Recent conversations">
+                <div class="sessions-heading">Conversations</div>
+                <div class="sessions-list" id="sessions-list"></div>
+            </div>
         </div>
     </aside>
+    <div class="sidebar-backdrop" id="sidebar-backdrop" onclick="toggleMobileSidebar(false)"></div>
 
     <!-- Main Content -->
     <main class="main-content">
-        <!-- Welcome Screen / Chat Area -->
-        <div class="welcome-screen" id="welcome-screen">
-            <div class="welcome-content">
-                <span class="welcome-icon">🏛️</span>
-                <h3 class="welcome-title">Good evening. How may I assist you?</h3>
-                <p class="welcome-subtitle">You're speaking with Alfred, your personalized AI assistant.</p>
+        <div class="mobile-topbar">
+            <button class="mobile-menu-btn" id="mobile-menu-btn" aria-label="Open navigation" onclick="toggleMobileSidebar(true)">
+                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                    <line x1="3" y1="6" x2="21" y2="6"></line>
+                    <line x1="3" y1="12" x2="21" y2="12"></line>
+                    <line x1="3" y1="18" x2="21" y2="18"></line>
+                </svg>
+            </button>
+            <span class="mobile-topbar-title">Alfred</span>
+            <button class="btn-ghost" onclick="newChat()" style="padding: 4px 10px; font-size: 0.72rem;">New</button>
+        </div>
+
+        <!-- Chat View -->
+        <section class="view-panel" id="chat-view">
+            <!-- Welcome Screen / Chat Area -->
+            <div class="welcome-screen" id="welcome-screen">
+                <div class="welcome-content">
+                    <span class="welcome-icon">🏛️</span>
+                    <h3 class="welcome-title">Good evening. How may I assist you?</h3>
+                    <p class="welcome-subtitle">You're speaking with Alfred, your personalized AI assistant.</p>
+                </div>
             </div>
-        </div>
 
-        <!-- Chat Messages -->
-        <div class="chat-messages" id="chat-messages">
-            <!-- Messages will be injected here -->
-        </div>
-
-        <!-- Thinking Indicator -->
-        <div class="thinking-indicator" id="thinking-indicator" style="display: none;">
-            <div class="thinking-dots">
-                <span class="thinking-dot"></span>
-                <span class="thinking-dot"></span>
-                <span class="thinking-dot"></span>
+            <!-- Chat Messages -->
+            <div class="chat-messages" id="chat-messages">
+                <!-- Messages will be injected here -->
             </div>
-            <span class="thinking-text">Alfred is thinking...</span>
-        </div>
 
-        <!-- Chat Input Composer -->
-        <div class="chat-input">
-            <form class="chat-form" id="chat-form">
-                <textarea
-                    id="chat-input"
-                    class="chat-textarea"
-                    rows="1"
-                    placeholder="Message Alfred... (Enter to send, Shift+Enter for new line)"
-                    aria-label="Message Alfred"
-                ></textarea>
-                <button type="submit" class="send-btn" id="send-btn" aria-label="Send message">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
-                        <line x1="22" y1="2" x2="11" y2="13"></line>
-                        <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
-                    </svg>
-                </button>
-            </form>
-        </div>
+            <!-- Thinking Indicator -->
+            <div class="thinking-indicator" id="thinking-indicator" style="display: none;">
+                <div class="thinking-dots">
+                    <span class="thinking-dot"></span>
+                    <span class="thinking-dot"></span>
+                    <span class="thinking-dot"></span>
+                </div>
+                <span class="thinking-text">Alfred is thinking...</span>
+            </div>
+
+            <!-- Chat Input Composer -->
+            <div class="chat-input">
+                <form class="chat-form" id="chat-form">
+                    <textarea
+                        id="chat-input"
+                        class="chat-textarea"
+                        rows="1"
+                        placeholder="Message Alfred..."
+                        aria-label="Message Alfred"
+                    ></textarea>
+                    <button type="submit" class="send-btn" id="send-btn" aria-label="Send message">
+                        <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                            <line x1="22" y1="2" x2="11" y2="13"></line>
+                            <polygon points="22 2 15 22 11 13 2 9 22 2"></polygon>
+                        </svg>
+                    </button>
+                </form>
+            </div>
+        </section>
+
+        <!-- Memory Dashboard View -->
+        <section class="view-panel hidden" id="memory-view" aria-label="Memory dashboard">
+            <div class="memory-dashboard">
+                <div class="memory-header">
+                    <div>
+                        <h2 class="memory-title">Memory Archive</h2>
+                        <p class="memory-subtitle">Long-term facts, preferences, goals, projects, and decisions curated for Nasaroddin.</p>
+                    </div>
+                    <div class="memory-header-actions">
+                        <button class="btn-ghost" id="refresh-memories-btn" onclick="loadMemories()">Refresh</button>
+                        <button class="btn-gold" id="open-add-memory-btn" onclick="openMemoryForm()">+ Add Memory</button>
+                    </div>
+                </div>
+
+                <div class="memory-feedback" id="memory-feedback" role="status"></div>
+
+                <div class="memory-conflict-banner" id="memory-conflict-banner" role="alert">
+                    <span id="memory-conflict-banner-text">Unresolved memory conflict detected.</span>
+                    <button type="button" class="btn-ghost" onclick="setMemoryStatusFilter('conflicted')">View Conflicts</button>
+                </div>
+
+                <form class="memory-form-card" id="memory-form-card" onsubmit="submitMemoryForm(event)">
+                    <div class="memory-form-title" id="memory-form-title">Add Long-Term Memory</div>
+                    <div class="memory-form-note" id="memory-form-note"></div>
+                    <div class="memory-form-grid">
+                        <div class="memory-field">
+                            <label for="mem-key-input">Key</label>
+                            <input type="text" id="mem-key-input" class="memory-input" placeholder="e.g. preferred_framework" required>
+                        </div>
+                        <div class="memory-field">
+                            <label for="mem-category-input">Category</label>
+                            <select id="mem-category-input" class="memory-select">
+                                <option value="fact">Fact</option>
+                                <option value="preference">Preference</option>
+                                <option value="goal">Goal</option>
+                                <option value="project">Project</option>
+                                <option value="decision">Decision</option>
+                                <option value="general">General</option>
+                            </select>
+                        </div>
+                        <div class="memory-field">
+                            <label for="mem-importance-input">Importance (1-5)</label>
+                            <select id="mem-importance-input" class="memory-select">
+                                <option value="5">5 - Core</option>
+                                <option value="4">4 - High</option>
+                                <option value="3" selected>3 - Medium</option>
+                                <option value="2">2 - Normal</option>
+                                <option value="1">1 - Low</option>
+                            </select>
+                        </div>
+                        <div class="memory-field full">
+                            <label for="mem-value-input">Value</label>
+                            <textarea id="mem-value-input" class="memory-textarea" rows="2" placeholder="Concise statement (Privacy Guard blocks API keys, passwords, and tokens)" required></textarea>
+                        </div>
+                    </div>
+                    <div class="memory-form-actions">
+                        <button type="button" class="btn-ghost" onclick="closeMemoryForm()">Cancel</button>
+                        <button type="submit" class="btn-gold" id="mem-save-btn">Save Memory</button>
+                    </div>
+                </form>
+
+                <div class="memory-controls">
+                    <div class="memory-search-row">
+                        <input
+                            type="search"
+                            id="memory-search"
+                            class="memory-input memory-search"
+                            placeholder="Search stored memories by key or value..."
+                            aria-label="Search memories"
+                        >
+                    </div>
+                    <div class="memory-filters" id="memory-filters">
+                        <button type="button" class="filter-pill active" data-category="all" onclick="setMemoryCategory('all', this)">All</button>
+                        <button type="button" class="filter-pill" data-category="fact" onclick="setMemoryCategory('fact', this)">Facts</button>
+                        <button type="button" class="filter-pill" data-category="preference" onclick="setMemoryCategory('preference', this)">Preferences</button>
+                        <button type="button" class="filter-pill" data-category="goal" onclick="setMemoryCategory('goal', this)">Goals</button>
+                        <button type="button" class="filter-pill" data-category="project" onclick="setMemoryCategory('project', this)">Projects</button>
+                        <button type="button" class="filter-pill" data-category="decision" onclick="setMemoryCategory('decision', this)">Decisions</button>
+                        <button type="button" class="filter-pill" data-category="general" onclick="setMemoryCategory('general', this)">General</button>
+                    </div>
+                    <div class="memory-status-filters" id="memory-status-filters" aria-label="Filter by verification status">
+                        <button type="button" class="filter-pill filter-pill-muted active" data-status="all" onclick="setMemoryStatusFilter('all', this)">All Active</button>
+                        <button type="button" class="filter-pill filter-pill-muted" data-status="verified" onclick="setMemoryStatusFilter('verified', this)">Verified</button>
+                        <button type="button" class="filter-pill filter-pill-muted" data-status="manual" onclick="setMemoryStatusFilter('manual', this)">Manual</button>
+                        <button type="button" class="filter-pill filter-pill-muted" data-status="inferred" onclick="setMemoryStatusFilter('inferred', this)">Inferred</button>
+                        <button type="button" class="filter-pill filter-pill-muted filter-pill-conflict" id="filter-pill-conflicts" data-status="conflicted" onclick="setMemoryStatusFilter('conflicted', this)">Conflicts</button>
+                        <button type="button" class="filter-pill filter-pill-muted" data-status="retracted" onclick="setMemoryStatusFilter('retracted', this)">Retracted</button>
+                    </div>
+                </div>
+
+                <div class="memory-groups" id="memory-groups"></div>
+            </div>
+
+            <!-- Evidence Inspection Modal -->
+            <div class="evidence-modal-backdrop" id="memory-evidence-modal" role="dialog" aria-modal="true" aria-labelledby="evidence-modal-title" onclick="handleEvidenceBackdropClick(event)">
+                <div class="evidence-modal" onclick="event.stopPropagation()">
+                    <div class="evidence-modal-header">
+                        <div>
+                            <h3 class="evidence-modal-title" id="evidence-modal-title">Memory Evidence</h3>
+                            <div class="evidence-modal-subtitle" id="evidence-modal-subtitle">Loading provenance...</div>
+                        </div>
+                        <button type="button" class="btn-ghost" onclick="closeEvidenceModal()" aria-label="Close evidence panel">Close</button>
+                    </div>
+                    <div id="memory-evidence-body">
+                        <div class="evidence-empty-note">Loading evidence...</div>
+                    </div>
+                    <div class="evidence-modal-footer" id="memory-evidence-footer"></div>
+                </div>
+            </div>
+        </section>
+
+        <!-- Secondary Section Placeholder View -->
+        <section class="view-panel hidden" id="placeholder-view">
+            <div class="placeholder-view">
+                <div class="placeholder-card">
+                    <h3 id="placeholder-title">Section</h3>
+                    <p id="placeholder-desc">This module will be expanded in an upcoming milestone.</p>
+                    <div style="margin-top: var(--space-lg);">
+                        <button class="btn-ghost" onclick="switchToHome()">Return to Chat</button>
+                    </div>
+                </div>
+            </div>
+        </section>
     </main>
 
     <!-- Assistant Info Panel (optional) -->
@@ -120,15 +264,27 @@
         <div class="panel-section">
             <div class="panel-header">
                 <span class="panel-title">Alfred</span>
-                <span class="panel-badge">Online</span>
+                <span class="panel-badge" id="panel-connection-badge">Checking...</span>
             </div>
             <div class="stat-item">
-                <span class="stat-label">Status</span>
-                <span class="stat-value">Ready</span>
+                <span class="stat-label">Link</span>
+                <span class="stat-value" id="stat-ws-status">Connecting...</span>
             </div>
             <div class="stat-item">
-                <span class="stat-label">Memory</span>
-                <span class="stat-value">Active</span>
+                <span class="stat-label">Model</span>
+                <span class="stat-value" id="stat-active-model">...</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Session</span>
+                <span class="stat-value" id="stat-active-session" title="">...</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Messages</span>
+                <span class="stat-value" id="stat-total-messages">-</span>
+            </div>
+            <div class="stat-item">
+                <span class="stat-label">Memories</span>
+                <span class="stat-value" id="stat-total-facts">-</span>
             </div>
         </div>
     </aside>
@@ -137,6 +293,16 @@
 
 <script>
 /* Batman-inspired Alfred Interface - Dark Theme */
+const STORAGE_SESSION_KEY = 'alfred_active_session_id';
+const CATEGORY_GROUPS = [
+    { id: 'fact', label: 'Facts' },
+    { id: 'preference', label: 'Preferences' },
+    { id: 'goal', label: 'Goals' },
+    { id: 'project', label: 'Projects' },
+    { id: 'decision', label: 'Decisions' },
+    { id: 'general', label: 'General' },
+];
+
 let ws = null;
 let reconnectAttempts = 0;
 const maxReconnectAttempts = 5;
@@ -144,19 +310,290 @@ let isSending = false;
 let activeAssistantMsg = null;
 let activeAssistantTextEl = null;
 
-document.addEventListener('DOMContentLoaded', function() {
-    initMessages();
+let activeSessionId = null;
+let currentView = 'home';
+let currentMemoryCategory = 'all';
+let currentMemoryStatusFilter = 'all';
+let currentMemoryQuery = '';
+let cachedMemories = [];
+let editingMemoryId = null;
+let memoryFormMode = 'add';
+let searchDebounceTimer = null;
+
+document.addEventListener('DOMContentLoaded', async function() {
+    initMobileViewport();
     initInput();
+    initMemoryControls();
     initWebSocket();
+    await initSession();
+    await refreshAssistantPanel();
+    document.addEventListener('keydown', function(e) {
+        if (e.key === 'Escape') closeEvidenceModal();
+    });
 });
 
-// Message initialization
-function initMessages() {
+let mobileViewportMaxHeight = window.innerHeight || 0;
+
+function syncMobileViewport(scrollChatToBottom = false) {
+    const rootStyle = document.documentElement.style;
+    const chatInputEl = document.getElementById('chat-input');
+    if (window.innerWidth > 768) {
+        rootStyle.removeProperty('--app-height');
+        rootStyle.removeProperty('--vv-offset-top');
+        document.body.classList.remove('is-keyboard-open');
+        if (chatInputEl) {
+            chatInputEl.placeholder = 'Message Alfred... (Enter to send, Shift+Enter for new line)';
+        }
+        mobileViewportMaxHeight = window.innerHeight || 0;
+        return;
+    }
+
+    if (chatInputEl) {
+        chatInputEl.placeholder = 'Message Alfred...';
+    }
+
+    const vv = window.visualViewport;
+    const vvHeight = vv ? vv.height : window.innerHeight;
+    const vvOffsetTop = vv ? vv.offsetTop : 0;
+
+    if (vvHeight > mobileViewportMaxHeight) {
+        mobileViewportMaxHeight = vvHeight;
+    }
+    const baseHeight = Math.max(mobileViewportMaxHeight, window.innerHeight || 0);
+    const keyboardOpen = baseHeight > 0 && vvHeight < (baseHeight - 120);
+
+    rootStyle.setProperty('--app-height', `${Math.round(vvHeight)}px`);
+    rootStyle.setProperty('--vv-offset-top', `${Math.round(vvOffsetTop)}px`);
+    document.body.classList.toggle('is-keyboard-open', keyboardOpen);
+
+    if (window.scrollY !== 0 || window.scrollX !== 0) {
+        window.scrollTo(0, 0);
+    }
+
+    if (scrollChatToBottom || keyboardOpen) {
+        const chatMessages = document.getElementById('chat-messages');
+        if (chatMessages && chatMessages.style.display !== 'none') {
+            chatMessages.scrollTop = chatMessages.scrollHeight;
+        }
+    }
+}
+
+function initMobileViewport() {
+    syncMobileViewport(false);
+    if (window.visualViewport) {
+        window.visualViewport.addEventListener('resize', () => syncMobileViewport(true));
+        window.visualViewport.addEventListener('scroll', () => syncMobileViewport(false));
+    }
+    window.addEventListener('resize', () => {
+        if (window.innerWidth > 768 || (window.visualViewport ? window.visualViewport.height : window.innerHeight) >= mobileViewportMaxHeight - 40) {
+            mobileViewportMaxHeight = window.visualViewport ? window.visualViewport.height : window.innerHeight;
+        }
+        syncMobileViewport(false);
+    });
+    window.addEventListener('scroll', () => {
+        if (window.innerWidth <= 768 && (window.scrollY !== 0 || window.scrollX !== 0)) {
+            window.scrollTo(0, 0);
+            syncMobileViewport(false);
+        }
+    }, { passive: true });
+    window.addEventListener('orientationchange', () => {
+        mobileViewportMaxHeight = 0;
+        setTimeout(() => syncMobileViewport(false), 180);
+    });
+}
+
+// --- View Navigation ---
+
+function setActiveNav(section, btnEl) {
+    const items = document.querySelectorAll('.sidebar-nav-item');
+    items.forEach(item => item.classList.remove('active'));
+    if (btnEl) {
+        btnEl.classList.add('active');
+    } else {
+        const match = document.querySelector(`.sidebar-nav-item[data-section="${section}"]`);
+        if (match) match.classList.add('active');
+    }
+
+    currentView = section;
+    const chatView = document.getElementById('chat-view');
+    const memoryView = document.getElementById('memory-view');
+    const placeholderView = document.getElementById('placeholder-view');
+
+    chatView.classList.add('hidden');
+    memoryView.classList.add('hidden');
+    placeholderView.classList.add('hidden');
+
+    if (section === 'home') {
+        chatView.classList.remove('hidden');
+    } else if (section === 'memory') {
+        memoryView.classList.remove('hidden');
+        loadMemories();
+    } else {
+        placeholderView.classList.remove('hidden');
+        const titleEl = document.getElementById('placeholder-title');
+        const descEl = document.getElementById('placeholder-desc');
+        if (section === 'projects') {
+            titleEl.textContent = 'Projects & Planning';
+            descEl.textContent = 'Autonomous planning and project execution views are scheduled for an upcoming milestone.';
+        } else {
+            titleEl.textContent = 'Settings';
+            descEl.textContent = 'Assistant preferences and security controls are scheduled for an upcoming milestone.';
+        }
+    }
+
+    toggleMobileSidebar(false);
+}
+
+function switchToHome() {
+    setActiveNav('home');
+}
+
+// --- Session & History Management ---
+
+async function initSession() {
+    const storedId = localStorage.getItem(STORAGE_SESSION_KEY);
+    const sessions = await loadSessions();
+
+    if (storedId && sessions.some(s => s.id === storedId)) {
+        activeSessionId = storedId;
+        await loadSessionHistory(activeSessionId);
+    } else {
+        const created = await createBackendSession();
+        if (created) {
+            activeSessionId = created.id;
+            localStorage.setItem(STORAGE_SESSION_KEY, activeSessionId);
+            await loadSessions();
+        }
+        showWelcomeScreen();
+    }
+    updateSessionPanelDisplay();
+}
+
+async function fetchSessionsList() {
+    try {
+        const res = await fetch('/memory/sessions');
+        if (!res.ok) return [];
+        const data = await res.json();
+        return data.sessions || [];
+    } catch (e) {
+        console.error('Failed to fetch sessions:', e);
+        return [];
+    }
+}
+
+async function loadSessions() {
+    const sessions = await fetchSessionsList();
+    renderSessionsList(sessions);
+    return sessions;
+}
+
+function renderSessionsList(sessions) {
+    const container = document.getElementById('sessions-list');
+    if (!container) return;
+
+    if (!sessions || sessions.length === 0) {
+        container.innerHTML = '<div style="font-size:0.74rem; color:var(--text-muted); padding: 4px 8px;">No conversations yet</div>';
+        return;
+    }
+
+    container.innerHTML = sessions.map(s => {
+        const isActive = s.id === activeSessionId;
+        const label = escapeHtml(s.title || 'New Chat');
+        const count = Number(s.message_count || 0);
+        return `
+            <button type="button" class="session-item ${isActive ? 'active' : ''}" data-session-id="${escapeHtml(s.id)}" onclick="switchSession('${escapeHtml(s.id)}')">
+                <span class="session-title" title="${label}">${label}</span>
+                <span class="session-count">${count}</span>
+            </button>
+        `;
+    }).join('');
+}
+
+async function createBackendSession(title = 'New Chat') {
+    try {
+        const res = await fetch('/memory/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ title })
+        });
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        return data.session || null;
+    } catch (e) {
+        console.error('Failed to create session:', e);
+        return null;
+    }
+}
+
+async function switchSession(sessionId) {
+    if (!sessionId || isSending) return;
+    activeSessionId = sessionId;
+    localStorage.setItem(STORAGE_SESSION_KEY, activeSessionId);
+    switchToHome();
+    await loadSessionHistory(activeSessionId);
+    await loadSessions();
+    await refreshAssistantPanel();
+    toggleMobileSidebar(false);
+    syncMobileViewport(false);
+}
+
+async function loadSessionHistory(sessionId) {
     const chatMessages = document.getElementById('chat-messages');
-    if (chatMessages.children.length === 0) {
+    if (!chatMessages) return;
+    chatMessages.innerHTML = '';
+
+    try {
+        const res = await fetch(`/memory/history?session_id=${encodeURIComponent(sessionId)}&limit=100`);
+        if (!res.ok) throw new Error(`HTTP ${res.status}`);
+        const data = await res.json();
+        const messages = data.messages || [];
+
+        if (messages.length === 0) {
+            showWelcomeScreen();
+            return;
+        }
+
+        hideWelcomeScreen();
+        messages.forEach(msg => {
+            const isUser = msg.role === 'user';
+            appendStaticMessage(isUser ? 'user' : 'assistant', msg.content, msg.timestamp);
+        });
+        chatMessages.scrollTop = chatMessages.scrollHeight;
+    } catch (e) {
+        console.error('Failed to load session history:', e);
         showWelcomeScreen();
     }
 }
+
+function appendStaticMessage(role, content, timestampStr) {
+    const chatMessages = document.getElementById('chat-messages');
+    const msgEl = document.createElement('div');
+    msgEl.className = `message ${role}`;
+    const sender = role === 'user' ? 'Nasaroddin' : 'Alfred';
+    const timeLabel = formatMessageTime(timestampStr);
+    msgEl.innerHTML = `
+        <div class="message-header">
+            <span class="message-sender">${sender}</span>
+            <span class="message-time">${escapeHtml(timeLabel)}</span>
+        </div>
+        <div class="message-text">${escapeHtml(content || '')}</div>
+    `;
+    chatMessages.appendChild(msgEl);
+}
+
+function formatMessageTime(ts) {
+    if (!ts) {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    const normalized = ts.includes('T') ? ts : ts.replace(' ', 'T') + 'Z';
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) {
+        return new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+    }
+    return d.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+}
+
+// --- Welcome / Chat Display Helpers ---
 
 function showWelcomeScreen() {
     const welcomeScreen = document.getElementById('welcome-screen');
@@ -178,7 +615,13 @@ function setSendingState(sending) {
     if (sendBtn) sendBtn.disabled = sending;
 }
 
-// WebSocket connection
+// --- WebSocket Connection ---
+
+function setWsStatus(text) {
+    const el = document.getElementById('stat-ws-status');
+    if (el) el.textContent = text;
+}
+
 function initWebSocket() {
     const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
     const wsUrl = `${protocol}//${window.location.host}/ws/chat`;
@@ -186,8 +629,8 @@ function initWebSocket() {
     ws = new WebSocket(wsUrl);
 
     ws.onopen = function() {
-        console.log('WebSocket connected');
         reconnectAttempts = 0;
+        setWsStatus('Connected');
         ws.send(JSON.stringify({ type: 'ping' }));
     };
 
@@ -201,21 +644,25 @@ function initWebSocket() {
     };
 
     ws.onclose = function() {
-        console.log('WebSocket disconnected');
         if (reconnectAttempts < maxReconnectAttempts) {
             reconnectAttempts++;
+            setWsStatus(`Reconnecting (${reconnectAttempts})...`);
             setTimeout(initWebSocket, 1000 * reconnectAttempts);
+        } else {
+            setWsStatus('REST Fallback');
         }
     };
 
     ws.onerror = function(error) {
         console.error('WebSocket error:', error);
+        setWsStatus('REST Fallback');
     };
 }
 
 function handleWebSocketMessage(data) {
     switch (data.type) {
         case 'connected':
+            setWsStatus('Connected');
             break;
         case 'token':
             hideThinkingIndicator();
@@ -229,6 +676,7 @@ function handleWebSocketMessage(data) {
             activeAssistantTextEl = null;
             hideThinkingIndicator();
             setSendingState(false);
+            onChatTurnFinished();
             break;
         case 'typing':
             if (data.status && (!activeAssistantTextEl || !activeAssistantTextEl.textContent)) {
@@ -261,7 +709,8 @@ function appendToken(token) {
     }
 }
 
-// Input handling
+// --- Chat Input & Sending ---
+
 function initInput() {
     const chatInput = document.getElementById('chat-input');
     const chatForm = document.getElementById('chat-form');
@@ -270,7 +719,21 @@ function initInput() {
 
     chatInput.addEventListener('input', function() {
         chatInput.style.height = 'auto';
-        chatInput.style.height = Math.min(chatInput.scrollHeight, 180) + 'px';
+        const maxInputHeight = window.innerWidth <= 768 ? 120 : 180;
+        chatInput.style.height = Math.min(chatInput.scrollHeight, maxInputHeight) + 'px';
+    });
+
+    chatInput.addEventListener('focus', function() {
+        if (window.innerWidth <= 768) {
+            setTimeout(() => syncMobileViewport(true), 120);
+            setTimeout(() => syncMobileViewport(true), 320);
+        }
+    });
+
+    chatInput.addEventListener('blur', function() {
+        if (window.innerWidth <= 768) {
+            setTimeout(() => syncMobileViewport(false), 120);
+        }
     });
 
     chatForm.addEventListener('submit', function(e) {
@@ -285,20 +748,30 @@ function initInput() {
         }
     });
 
-    chatInput.focus();
+    if (window.innerWidth > 768) {
+        chatInput.focus();
+    }
 }
 
-function sendMessage() {
+async function sendMessage() {
     if (isSending) return;
 
     const chatInput = document.getElementById('chat-input');
     const text = chatInput.value.trim();
     if (!text) return;
 
+    if (!activeSessionId) {
+        const created = await createBackendSession();
+        if (created) {
+            activeSessionId = created.id;
+            localStorage.setItem(STORAGE_SESSION_KEY, activeSessionId);
+            updateSessionPanelDisplay();
+        }
+    }
+
     const chatMessages = document.getElementById('chat-messages');
     hideWelcomeScreen();
 
-    // Add user message
     const userMsg = document.createElement('div');
     userMsg.className = 'message user';
     userMsg.innerHTML = `
@@ -310,15 +783,14 @@ function sendMessage() {
     `;
     chatMessages.appendChild(userMsg);
 
-    // Clear and reset composer
     chatInput.value = '';
     chatInput.style.height = 'auto';
     chatMessages.scrollTop = chatMessages.scrollHeight;
+    syncMobileViewport(true);
 
     setSendingState(true);
     showThinkingIndicator();
 
-    // Create placeholder for assistant response
     const assistantMsg = document.createElement('div');
     assistantMsg.className = 'message assistant';
     assistantMsg.innerHTML = `
@@ -333,11 +805,10 @@ function sendMessage() {
     activeAssistantTextEl = assistantMsg.querySelector('.message-text');
     chatMessages.scrollTop = chatMessages.scrollHeight;
 
-    // Send via WebSocket, or fallback to REST
     if (ws && ws.readyState === WebSocket.OPEN) {
-        ws.send(JSON.stringify({ type: 'chat', prompt: text }));
+        ws.send(JSON.stringify({ type: 'chat', prompt: text, session_id: activeSessionId }));
     } else {
-        sendMessageRest(text);
+        await sendMessageRest(text);
     }
 }
 
@@ -346,7 +817,7 @@ async function sendMessageRest(text) {
         const response = await fetch('/chat', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ prompt: text })
+            body: JSON.stringify({ prompt: text, session_id: activeSessionId })
         });
         const data = await response.json().catch(() => ({}));
 
@@ -359,6 +830,7 @@ async function sendMessageRest(text) {
         }
         const chatMessages = document.getElementById('chat-messages');
         chatMessages.scrollTop = chatMessages.scrollHeight;
+        onChatTurnFinished();
     } catch (e) {
         console.error('REST chat failed:', e);
         if (activeAssistantMsg && activeAssistantTextEl && !activeAssistantTextEl.textContent) {
@@ -373,7 +845,19 @@ async function sendMessageRest(text) {
     }
 }
 
-function newChat() {
+function onChatTurnFinished() {
+    refreshAssistantPanel();
+    loadSessions();
+    // Refresh again shortly after to reflect async background memory extraction
+    setTimeout(function() {
+        refreshAssistantPanel();
+        if (currentView === 'memory') {
+            loadMemories();
+        }
+    }, 2500);
+}
+
+async function newChat() {
     const chatMessages = document.getElementById('chat-messages');
     const chatInput = document.getElementById('chat-input');
 
@@ -382,30 +866,628 @@ function newChat() {
     hideThinkingIndicator();
     setSendingState(false);
 
+    const created = await createBackendSession('New Chat');
+    if (created) {
+        activeSessionId = created.id;
+        localStorage.setItem(STORAGE_SESSION_KEY, activeSessionId);
+    }
+
     if (chatMessages) {
         chatMessages.innerHTML = '';
     }
+    switchToHome();
     showWelcomeScreen();
+    syncMobileViewport(false);
+    await loadSessions();
+    await refreshAssistantPanel();
 
     if (chatInput) {
         chatInput.value = '';
         chatInput.style.height = 'auto';
-        chatInput.focus();
+        if (window.innerWidth > 768) {
+            chatInput.focus();
+        }
     }
 }
 
+// --- Live Assistant Info Panel ---
+
+function updateSessionPanelDisplay() {
+    const el = document.getElementById('stat-active-session');
+    if (!el) return;
+    if (!activeSessionId) {
+        el.textContent = '-';
+        el.title = '';
+        return;
+    }
+    el.textContent = activeSessionId;
+    el.title = activeSessionId;
+}
+
+async function refreshAssistantPanel() {
+    updateSessionPanelDisplay();
+    try {
+        const statsUrl = activeSessionId
+            ? `/memory/stats?session_id=${encodeURIComponent(activeSessionId)}`
+            : '/memory/stats';
+        const [statusRes, statsRes] = await Promise.all([
+            fetch('/api/status'),
+            fetch(statsUrl),
+        ]);
+
+        const badge = document.getElementById('panel-connection-badge');
+        if (statusRes.ok) {
+            const status = await statusRes.json();
+            if (badge) {
+                badge.textContent = status.status === 'online' ? 'Online' : String(status.status || 'Online');
+                badge.classList.remove('offline');
+            }
+            const modelEl = document.getElementById('stat-active-model');
+            if (modelEl) modelEl.textContent = status.model || 'Unknown';
+        } else if (badge) {
+            badge.textContent = 'Offline';
+            badge.classList.add('offline');
+        }
+
+        if (statsRes.ok) {
+            const stats = await statsRes.json();
+            const msgEl = document.getElementById('stat-total-messages');
+            const factEl = document.getElementById('stat-total-facts');
+            if (msgEl) msgEl.textContent = String(stats.messages ?? 0);
+            if (factEl) factEl.textContent = String(stats.facts ?? 0);
+        }
+    } catch (e) {
+        console.error('Failed to refresh assistant panel:', e);
+        const badge = document.getElementById('panel-connection-badge');
+        if (badge) {
+            badge.textContent = 'Offline';
+            badge.classList.add('offline');
+        }
+    }
+}
+
+// --- Memory Dashboard ---
+
+function initMemoryControls() {
+    const searchInput = document.getElementById('memory-search');
+    if (searchInput) {
+        searchInput.addEventListener('input', function() {
+            currentMemoryQuery = searchInput.value.trim();
+            clearTimeout(searchDebounceTimer);
+            searchDebounceTimer = setTimeout(loadMemories, 180);
+        });
+    }
+}
+
+function showMemoryFeedback(message, type) {
+    const el = document.getElementById('memory-feedback');
+    if (!el) return;
+    el.textContent = message;
+    el.className = `memory-feedback show ${type}`;
+}
+
+function clearMemoryFeedback() {
+    const el = document.getElementById('memory-feedback');
+    if (!el) return;
+    el.textContent = '';
+    el.className = 'memory-feedback';
+}
+
+function setMemoryCategory(category, btnEl) {
+    currentMemoryCategory = category;
+    document.querySelectorAll('#memory-filters .filter-pill').forEach(p => p.classList.remove('active'));
+    if (btnEl) btnEl.classList.add('active');
+    loadMemories();
+}
+
+function setMemoryStatusFilter(status, btnEl) {
+    currentMemoryStatusFilter = status;
+    document.querySelectorAll('#memory-status-filters .filter-pill').forEach(p => p.classList.remove('active'));
+    if (btnEl) {
+        btnEl.classList.add('active');
+    } else {
+        const targetBtn = document.querySelector(`#memory-status-filters .filter-pill[data-status="${status}"]`);
+        if (targetBtn) targetBtn.classList.add('active');
+    }
+    renderMemoryGroups(filterMemoriesByStatus(cachedMemories));
+}
+
+function filterMemoriesByStatus(memories) {
+    if (!memories) return [];
+    const f = currentMemoryStatusFilter;
+    if (f === 'all') {
+        return memories.filter(m => (m.state || 'active') === 'active' || m.state === 'conflicted');
+    }
+    if (f === 'verified') {
+        return memories.filter(m =>
+            ((m.state || 'active') === 'active') &&
+            (m.verification_status === 'verified_conversation' || m.verification_status === 'verified_corroborated')
+        );
+    }
+    if (f === 'manual') {
+        return memories.filter(m =>
+            ((m.state || 'active') === 'active') && m.verification_status === 'manual_assertion'
+        );
+    }
+    if (f === 'inferred') {
+        return memories.filter(m =>
+            ((m.state || 'active') === 'active') && m.verification_status === 'inferred'
+        );
+    }
+    if (f === 'conflicted') {
+        return memories.filter(m => m.state === 'conflicted' || m.verification_status === 'conflicted');
+    }
+    if (f === 'retracted') {
+        return memories.filter(m => m.state === 'retracted' || m.verification_status === 'retracted');
+    }
+    return memories;
+}
+
+function getVerificationDisplay(item) {
+    const status = (item.verification_status || 'manual_assertion').toLowerCase();
+    if (status === 'verified_conversation') return { label: 'Verified', cls: 'status-verified' };
+    if (status === 'verified_corroborated') return { label: 'Corroborated', cls: 'status-verified' };
+    if (status === 'manual_assertion') return { label: 'Manual', cls: 'status-manual' };
+    if (status === 'inferred') return { label: 'Inferred', cls: 'status-inferred' };
+    if (status === 'conflicted') return { label: 'Conflicted', cls: 'status-conflicted' };
+    if (status === 'retracted') return { label: 'Retracted', cls: 'status-retracted' };
+    if (status === 'evidence_deleted') return { label: 'Evidence Deleted', cls: 'status-unverified' };
+    if (status === 'unverified_paraphrase' || status === 'unverified_legacy') return { label: 'Unverified', cls: 'status-unverified' };
+    return { label: 'Unverified', cls: 'status-unverified' };
+}
+
+function formatMemoryTypeLabel(mtype) {
+    const map = {
+        explicit_user_fact: 'Explicit Fact',
+        user_preference: 'Preference',
+        discussed_topic: 'Discussed Topic',
+        inference: 'Inference',
+        manual_user_assertion: 'Manual Assertion',
+    };
+    return map[(mtype || '').toLowerCase()] || 'Memory';
+}
+
+function formatEvidenceAvailability(item) {
+    const status = (item.verification_status || '').toLowerCase();
+    const count = Number(item.evidence_count || 0);
+    if (status === 'evidence_deleted') return 'Evidence deleted';
+    if (count > 0) return count === 1 ? '1 source quote' : `${count} source quotes`;
+    if (status === 'manual_assertion') return 'No chat evidence';
+    return 'No linked quote';
+}
+
+function updateConflictUI(memories) {
+    const conflicts = (memories || []).filter(m => m.state === 'conflicted' || m.verification_status === 'conflicted');
+    const banner = document.getElementById('memory-conflict-banner');
+    const bannerText = document.getElementById('memory-conflict-banner-text');
+    const pill = document.getElementById('filter-pill-conflicts');
+
+    if (pill) {
+        pill.textContent = conflicts.length > 0 ? `Conflicts (${conflicts.length})` : 'Conflicts';
+        pill.classList.toggle('has-conflicts', conflicts.length > 0);
+    }
+    if (banner && bannerText) {
+        if (conflicts.length > 0) {
+            bannerText.textContent = `${conflicts.length} conflicting memory ${conflicts.length === 1 ? 'record requires' : 'records require'} your review before relying on them.`;
+            banner.classList.add('show');
+        } else {
+            banner.classList.remove('show');
+        }
+    }
+}
+
+async function loadMemories() {
+    const groupsEl = document.getElementById('memory-groups');
+    if (!groupsEl) return;
+
+    try {
+        const params = new URLSearchParams();
+        if (currentMemoryCategory && currentMemoryCategory !== 'all') {
+            params.set('category', currentMemoryCategory);
+        }
+        if (currentMemoryQuery) {
+            params.set('q', currentMemoryQuery);
+        }
+        params.set('include_conflicted', 'true');
+        params.set('include_inactive', 'true');
+        const qs = params.toString();
+        const res = await fetch(`/memory/list${qs ? '?' + qs : ''}`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+        cachedMemories = (data.facts || []).filter(m => m.state !== 'superseded');
+        updateConflictUI(cachedMemories);
+        renderMemoryGroups(filterMemoriesByStatus(cachedMemories));
+    } catch (e) {
+        console.error('Failed to load memories:', e);
+        showMemoryFeedback(`Failed to load memories: ${e.message}`, 'error');
+        groupsEl.innerHTML = '<div class="empty-state">Unable to load memories from the backend.</div>';
+    }
+}
+
+function renderMemoryGroups(memories) {
+    const groupsEl = document.getElementById('memory-groups');
+    if (!groupsEl) return;
+
+    if (!memories || memories.length === 0) {
+        groupsEl.innerHTML = '<div class="empty-state">No stored memories match this filter yet. Add one manually or continue chatting with Alfred.</div>';
+        return;
+    }
+
+    const grouped = {};
+    CATEGORY_GROUPS.forEach(g => { grouped[g.id] = []; });
+
+    memories.forEach(item => {
+        const cat = (item.category || 'general').toLowerCase();
+        if (!grouped[cat]) grouped.general.push(item);
+        else grouped[cat].push(item);
+    });
+
+    const sectionsHtml = CATEGORY_GROUPS
+        .filter(g => grouped[g.id].length > 0)
+        .map(g => {
+            const cardsHtml = grouped[g.id].map(item => {
+                const sourceDate = formatDateLabel(item.evidence_timestamp || item.updated_at || item.timestamp);
+                const imp = Number(item.importance || 1);
+                const statusInfo = getVerificationDisplay(item);
+                const typeLabel = formatMemoryTypeLabel(item.memory_type);
+                const evidenceLabel = formatEvidenceAvailability(item);
+                const isConflicted = item.state === 'conflicted' || item.verification_status === 'conflicted';
+                const isRetracted = item.state === 'retracted' || item.verification_status === 'retracted';
+                const cardClass = `memory-card${isConflicted ? ' is-conflicted' : ''}${isRetracted ? ' is-retracted' : ''}`;
+                const retractBtn = !isRetracted
+                    ? `<button type="button" class="btn-card-edit" onclick="retractMemory(${item.id})">Retract</button>`
+                    : '';
+
+                return `
+                    <article class="${cardClass}" data-memory-id="${item.id}">
+                        <div class="memory-card-header">
+                            <div class="memory-card-key">${escapeHtml(item.key)}</div>
+                            <div class="memory-card-badges">
+                                <span class="status-pill ${statusInfo.cls}">${escapeHtml(statusInfo.label)}</span>
+                            </div>
+                        </div>
+                        <div class="memory-card-value">${escapeHtml(item.value)}</div>
+                        <div class="memory-card-meta">
+                            ${escapeHtml(typeLabel)} &middot; ${escapeHtml(evidenceLabel)} &middot; IMP ${imp}/5
+                        </div>
+                        <div class="memory-card-footer">
+                            <span class="memory-card-date">${escapeHtml(sourceDate)}</span>
+                            <div class="memory-card-actions">
+                                <button type="button" class="btn-card-edit" onclick="openEvidenceModal(${item.id})">Evidence</button>
+                                <button type="button" class="btn-card-edit" onclick="openMemoryEdit(${item.id})">Edit</button>
+                                <button type="button" class="btn-card-edit" onclick="openMemoryCorrect(${item.id})">Correct</button>
+                                ${retractBtn}
+                                <button type="button" class="btn-danger-ghost" onclick="deleteMemory(${item.id})">Delete</button>
+                            </div>
+                        </div>
+                    </article>
+                `;
+            }).join('');
+
+            return `
+                <div class="memory-group">
+                    <div class="memory-group-header">
+                        <span class="memory-group-title">${escapeHtml(g.label)}</span>
+                        <span class="memory-group-count">${grouped[g.id].length}</span>
+                    </div>
+                    <div class="memory-grid">${cardsHtml}</div>
+                </div>
+            `;
+        }).join('');
+
+    groupsEl.innerHTML = sectionsHtml;
+}
+
+function formatDateLabel(ts) {
+    if (!ts) return 'Unknown';
+    const normalized = ts.includes('T') ? ts : ts.replace(' ', 'T') + 'Z';
+    const d = new Date(normalized);
+    if (Number.isNaN(d.getTime())) return ts;
+    return d.toLocaleDateString([], { year: 'numeric', month: 'short', day: 'numeric' });
+}
+
+function highlightEvidenceQuote(fullMessage, quote) {
+    const rawMsg = fullMessage || '';
+    const rawQuote = (quote || '').trim();
+    if (!rawMsg || !rawQuote) return escapeHtml(rawMsg);
+
+    const lowerMsg = rawMsg.toLowerCase();
+    const lowerQuote = rawQuote.toLowerCase();
+    const idx = lowerMsg.indexOf(lowerQuote);
+    if (idx !== -1) {
+        const before = rawMsg.slice(0, idx);
+        const matched = rawMsg.slice(idx, idx + rawQuote.length);
+        const after = rawMsg.slice(idx + rawQuote.length);
+        return `${escapeHtml(before)}<mark class="evidence-highlight">${escapeHtml(matched)}</mark>${escapeHtml(after)}`;
+    }
+    return escapeHtml(rawMsg);
+}
+
+async function openEvidenceModal(memoryId) {
+    const backdrop = document.getElementById('memory-evidence-modal');
+    const titleEl = document.getElementById('evidence-modal-title');
+    const subEl = document.getElementById('evidence-modal-subtitle');
+    const bodyEl = document.getElementById('memory-evidence-body');
+    const footerEl = document.getElementById('memory-evidence-footer');
+    if (!backdrop || !bodyEl) return;
+
+    titleEl.textContent = `Memory #${memoryId} Evidence`;
+    subEl.textContent = 'Fetching verified provenance...';
+    bodyEl.innerHTML = '<div class="evidence-empty-note">Loading evidence...</div>';
+    footerEl.innerHTML = '';
+    backdrop.classList.add('open');
+
+    try {
+        const res = await fetch(`/memory/${memoryId}/evidence?context_window=1`);
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+
+        const mem = data.memory || {};
+        const statusInfo = getVerificationDisplay(mem);
+        const mtype = formatMemoryTypeLabel(mem.memory_type);
+        const confText = mem.confidence != null ? `${Math.round(Number(mem.confidence) * 100)}% (model metadata only)` : 'N/A (manual entry)';
+
+        titleEl.textContent = mem.key || `Memory #${memoryId}`;
+        subEl.textContent = `${mtype} · Status: ${statusInfo.label} · State: ${(mem.state || 'active').toUpperCase()}`;
+
+        let evidenceHtml = '';
+        const evidenceList = data.evidence || [];
+        if (evidenceList.length > 0) {
+            evidenceHtml = evidenceList.map(ev => {
+                if (!ev.message_present || !ev.original_message) {
+                    return `
+                        <div class="evidence-record-card">
+                            <div class="evidence-meta-grid">
+                                <span>Relation: ${escapeHtml(ev.relation_type || 'supports')}</span>
+                                <span>Status: Original conversation message deleted or unavailable</span>
+                            </div>
+                            <div class="evidence-empty-note">Original source text is no longer available in conversation history.</div>
+                        </div>
+                    `;
+                }
+                const turnsHtml = (ev.surrounding_turns || []).length > 0
+                    ? `<div class="evidence-context-list">${ev.surrounding_turns.map(t => `
+                        <div class="evidence-turn">
+                            <span class="evidence-turn-speaker">[${escapeHtml(t.speaker)}]</span>${escapeHtml(t.content)}
+                        </div>`).join('')}</div>`
+                    : '';
+                return `
+                    <div class="evidence-record-card">
+                        <div class="evidence-meta-grid">
+                            <span>Speaker: ${escapeHtml(ev.speaker || 'USER')}</span>
+                            <span>Date: ${escapeHtml(ev.timestamp || 'Unknown')} UTC</span>
+                            <span>Session: ${escapeHtml(ev.session_id || 'Unknown')}</span>
+                            <span>Relation: ${escapeHtml(ev.relation_type || 'supports')}</span>
+                        </div>
+                        <div class="evidence-message-box">${highlightEvidenceQuote(ev.original_message, ev.quote_excerpt)}</div>
+                        ${turnsHtml}
+                    </div>
+                `;
+            }).join('');
+        } else if (mem.verification_status === 'evidence_deleted') {
+            evidenceHtml = '<div class="evidence-empty-note">Original conversation evidence was deleted under privacy controls.</div>';
+        } else if (mem.verification_status === 'manual_assertion') {
+            evidenceHtml = '<div class="evidence-empty-note">Manual assertion — entered directly via dashboard without a linked conversation message.</div>';
+        } else {
+            evidenceHtml = '<div class="evidence-empty-note">No verbatim conversation quote is linked to this memory record.</div>';
+        }
+
+        bodyEl.innerHTML = `
+            <div class="evidence-section">
+                <div class="evidence-section-label">Curated Memory Summary (AI / User Claim)</div>
+                <div class="evidence-summary-value">${escapeHtml(mem.value || '')}</div>
+                <div class="evidence-meta-grid">
+                    <span>Category: ${escapeHtml(mem.category || 'general')}</span>
+                    <span>Method: ${escapeHtml(mem.extraction_method || mem.source || 'manual')}</span>
+                    <span>Confidence: ${escapeHtml(confText)}</span>
+                    <span>Updated: ${escapeHtml(formatDateLabel(mem.updated_at || mem.timestamp))}</span>
+                </div>
+            </div>
+            <div class="evidence-section">
+                <div class="evidence-section-label">Original Conversation Evidence (USER Transcript)</div>
+                ${evidenceHtml}
+            </div>
+        `;
+
+        const isRetracted = mem.state === 'retracted' || mem.verification_status === 'retracted';
+        footerEl.innerHTML = `
+            <span class="memory-card-date">ID #${mem.id}</span>
+            <div class="memory-card-actions">
+                <button type="button" class="btn-card-edit" onclick="closeEvidenceModal(); openMemoryCorrect(${mem.id});">Correct Memory</button>
+                ${!isRetracted ? `<button type="button" class="btn-card-edit" onclick="closeEvidenceModal(); retractMemory(${mem.id});">Retract</button>` : ''}
+                <button type="button" class="btn-danger-ghost" onclick="closeEvidenceModal(); deleteMemory(${mem.id});">Delete</button>
+            </div>
+        `;
+    } catch (e) {
+        subEl.textContent = 'Evidence unavailable';
+        bodyEl.innerHTML = `<div class="evidence-empty-note">Error loading evidence: ${escapeHtml(e.message)}</div>`;
+    }
+}
+
+function closeEvidenceModal() {
+    const backdrop = document.getElementById('memory-evidence-modal');
+    if (backdrop) backdrop.classList.remove('open');
+}
+
+function handleEvidenceBackdropClick(event) {
+    if (event.target && event.target.id === 'memory-evidence-modal') {
+        closeEvidenceModal();
+    }
+}
+
+function openMemoryForm() {
+    clearMemoryFeedback();
+    editingMemoryId = null;
+    memoryFormMode = 'add';
+    document.getElementById('memory-form-title').textContent = 'Add Long-Term Memory';
+    document.getElementById('mem-save-btn').textContent = 'Save Memory';
+    const noteEl = document.getElementById('memory-form-note');
+    if (noteEl) {
+        noteEl.textContent = '';
+        noteEl.classList.remove('show');
+    }
+    document.getElementById('mem-key-input').value = '';
+    document.getElementById('mem-value-input').value = '';
+    document.getElementById('mem-category-input').value = currentMemoryCategory !== 'all' ? currentMemoryCategory : 'fact';
+    document.getElementById('mem-importance-input').value = '3';
+    document.getElementById('memory-form-card').classList.add('open');
+    document.getElementById('mem-key-input').focus();
+}
+
+function openMemoryEdit(factId) {
+    clearMemoryFeedback();
+    const item = cachedMemories.find(m => m.id === factId);
+    if (!item) return;
+
+    editingMemoryId = factId;
+    memoryFormMode = 'edit';
+    document.getElementById('memory-form-title').textContent = `Edit Memory #${factId}`;
+    document.getElementById('mem-save-btn').textContent = 'Update Memory';
+    const noteEl = document.getElementById('memory-form-note');
+    if (noteEl) {
+        noteEl.textContent = '';
+        noteEl.classList.remove('show');
+    }
+    document.getElementById('mem-key-input').value = item.key || '';
+    document.getElementById('mem-value-input').value = item.value || '';
+    document.getElementById('mem-category-input').value = item.category || 'general';
+    document.getElementById('mem-importance-input').value = String(item.importance || 3);
+    document.getElementById('memory-form-card').classList.add('open');
+    document.getElementById('mem-value-input').focus();
+}
+
+function openMemoryCorrect(factId) {
+    clearMemoryFeedback();
+    const item = cachedMemories.find(m => m.id === factId);
+    if (!item) return;
+
+    editingMemoryId = factId;
+    memoryFormMode = 'correct';
+    document.getElementById('memory-form-title').textContent = `Correct Memory #${factId}`;
+    document.getElementById('mem-save-btn').textContent = 'Save Correction';
+    const noteEl = document.getElementById('memory-form-note');
+    if (noteEl) {
+        noteEl.textContent = 'Saving a correction creates an updated active memory while preserving the prior record and its original evidence.';
+        noteEl.classList.add('show');
+    }
+    document.getElementById('mem-key-input').value = item.key || '';
+    document.getElementById('mem-value-input').value = item.value || '';
+    document.getElementById('mem-category-input').value = item.category || 'general';
+    document.getElementById('mem-importance-input').value = String(item.importance || 3);
+    document.getElementById('memory-form-card').classList.add('open');
+    document.getElementById('mem-value-input').focus();
+}
+
+function closeMemoryForm() {
+    editingMemoryId = null;
+    memoryFormMode = 'add';
+    const noteEl = document.getElementById('memory-form-note');
+    if (noteEl) {
+        noteEl.textContent = '';
+        noteEl.classList.remove('show');
+    }
+    document.getElementById('memory-form-card').classList.remove('open');
+}
+
+async function submitMemoryForm(event) {
+    event.preventDefault();
+    clearMemoryFeedback();
+
+    const key = document.getElementById('mem-key-input').value.trim();
+    const value = document.getElementById('mem-value-input').value.trim();
+    const category = document.getElementById('mem-category-input').value;
+    const importance = parseInt(document.getElementById('mem-importance-input').value, 10) || 3;
+    const saveBtn = document.getElementById('mem-save-btn');
+
+    if (!key || !value) {
+        showMemoryFeedback('Both key and value are required.', 'error');
+        return;
+    }
+
+    saveBtn.disabled = true;
+    try {
+        const isEdit = editingMemoryId !== null && memoryFormMode === 'edit';
+        const isCorrect = editingMemoryId !== null && memoryFormMode === 'correct';
+        const url = isCorrect
+            ? `/memory/${editingMemoryId}/correct`
+            : (isEdit ? `/memory/${editingMemoryId}` : '/memory/fact');
+        const method = isEdit ? 'PATCH' : 'POST';
+
+        const res = await fetch(url, {
+            method,
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ key, value, category, importance })
+        });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+
+        closeMemoryForm();
+        if (isCorrect) {
+            showMemoryFeedback('Correction saved; previous record and evidence preserved as superseded.', 'success');
+        } else {
+            showMemoryFeedback(isEdit ? 'Memory updated.' : `Memory "${key}" saved.`, 'success');
+        }
+        await loadMemories();
+        await refreshAssistantPanel();
+    } catch (e) {
+        showMemoryFeedback(e.message || 'Failed to save memory.', 'error');
+    } finally {
+        saveBtn.disabled = false;
+    }
+}
+
+async function retractMemory(factId) {
+    clearMemoryFeedback();
+    if (!confirm('Retract this memory? It will no longer be treated as active, while its historical evidence record stays preserved.')) return;
+
+    try {
+        const res = await fetch(`/memory/${factId}/retract?confirm=true`, { method: 'POST' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+        showMemoryFeedback('Memory retracted.', 'success');
+        await loadMemories();
+        await refreshAssistantPanel();
+    } catch (e) {
+        showMemoryFeedback(e.message || 'Failed to retract memory.', 'error');
+    }
+}
+
+async function deleteMemory(factId) {
+    clearMemoryFeedback();
+    if (!confirm('Permanently delete this stored memory and its linked evidence links?')) return;
+
+    try {
+        const res = await fetch(`/memory/${factId}`, { method: 'DELETE' });
+        const data = await res.json().catch(() => ({}));
+        if (!res.ok) {
+            throw new Error(data.detail || `HTTP ${res.status}`);
+        }
+        showMemoryFeedback('Memory deleted.', 'success');
+        await loadMemories();
+        await refreshAssistantPanel();
+    } catch (e) {
+        showMemoryFeedback(e.message || 'Failed to delete memory.', 'error');
+    }
+}
+
+// --- Thinking / Error / Utility ---
+
 function showThinkingIndicator() {
     const indicator = document.getElementById('thinking-indicator');
-    if (indicator) {
-        indicator.style.display = 'flex';
-    }
+    if (indicator) indicator.style.display = 'flex';
 }
 
 function hideThinkingIndicator() {
     const indicator = document.getElementById('thinking-indicator');
-    if (indicator) {
-        indicator.style.display = 'none';
-    }
+    if (indicator) indicator.style.display = 'none';
 }
 
 function addErrorMessage(message) {
@@ -420,27 +1502,32 @@ function addErrorMessage(message) {
 
 function escapeHtml(text) {
     const div = document.createElement('div');
-    div.textContent = text;
+    div.textContent = text == null ? '' : String(text);
     return div.innerHTML;
 }
 
-// Sidebar navigation
-function setActiveNav(section, btnEl) {
-    const items = document.querySelectorAll('.sidebar-nav-item');
-    items.forEach(item => item.classList.remove('active'));
-    if (btnEl) {
-        btnEl.classList.add('active');
-    }
-}
+// --- Sidebar Collapse & Mobile Drawer ---
 
-// Toggle sidebar
 function toggleSidebar() {
+    if (window.innerWidth <= 768) {
+        const sidebar = document.querySelector('.sidebar');
+        toggleMobileSidebar(!(sidebar && sidebar.classList.contains('open')));
+        return;
+    }
     const sidebar = document.querySelector('.sidebar');
     const mainContent = document.querySelector('.main-content');
     if (!sidebar || !mainContent) return;
 
     sidebar.classList.toggle('collapsed');
     mainContent.classList.toggle('main-expanded');
+}
+
+function toggleMobileSidebar(open) {
+    const sidebar = document.querySelector('.sidebar');
+    const backdrop = document.getElementById('sidebar-backdrop');
+    if (!sidebar) return;
+    sidebar.classList.toggle('open', Boolean(open));
+    if (backdrop) backdrop.classList.toggle('open', Boolean(open));
 }
 </script>
 

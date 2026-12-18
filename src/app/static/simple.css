@@ -1,0 +1,143 @@
+/* Clean styling for Claude-style interface */
+
+/* CSS custom properties for theming */
+:root {
+  --claude-bg: #f8f9fa;
+  --claude-white: #ffffff;
+  --claude-text: #1a1a1a;
+  --claude-muted: #666666;
+  --claude-border: #e0e0e0;
+  --claude-blue: #0a84ff;
+  --claude-blue-hover: #0866cc;
+  --chat-user-bg: #e3f2fd;
+  --chat-assistant-bg: #fff;
+  --chat-user-border: #2196f3;
+  --chat-assistant-box-shadow: 0 1px 2px rgba(0,0,0,0.05);
+}
+
+/* Body */
+body {
+  margin: 0;
+  font-family: system-ui, -apple-system, sans-serif;
+  background: var(--claude-bg);
+  color: var(--claude-text);
+  min-height: 100vh
+}
+
+/* Header */
+header {
+  border-bottom: 1px solid var(--claude-border);
+  padding-bottom: 1rem;
+  margin-bottom: 1rem;
+  text-align: center
+}
+
+header h1 {
+  margin: 0;
+  font-size: 1.5rem;
+  color: var(--claude-text);
+  font-weight: 600
+}
+
+header p {
+  margin: 0.5rem 0 0 0;
+  color: var(--claude-muted);
+  font-size: 0.8rem;
+  font-weight: 400
+}
+
+/* Main container */
+.main {
+  max-width: 800px;
+  margin: 0 auto;
+  padding: 2rem
+}
+
+/* Chat messages */
+#chat-messages {
+  height: 500px;
+  overflow-y: auto;
+  gap: 1rem;
+  margin-bottom: 1rem;
+  font-size: 0.9rem
+}
+
+/* User message */
+.message.user {
+  background: var(--chat-user-bg);
+  color: var(--claude-text);
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  max-width: 80%;
+  margin: 0.5rem 0;
+  align-self: flex-end;
+  font-size: 0.9rem;
+  border-left: 4px solid var(--chat-user-border)
+}
+
+/* Assistant message */
+.message.assistant {
+  background: var(--chat-assistant-bg);
+  color: var(--claude-text);
+  padding: 0.75rem 1rem;
+  border-radius: 12px;
+  max-width: 80%;
+  margin: 0.5rem 0;
+  align-self: flex-start;
+  font-size: 0.9rem;
+  box-shadow: var(--chat-assistant-box-shadow)
+}
+
+/* Input area */
+.input-area {
+  display: flex;
+  gap: 0.5rem;
+  align-items: center;
+  margin-top: 1rem;
+  border-top: 1px solid var(--claude-border);
+  padding-top: 1rem
+}
+
+.input-area textarea {
+  flex: 1;
+  min-height: 48px;
+  padding: 0.75rem;
+  border: 1px solid var(--claude-border);
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.9rem;
+  resize: vertical;
+  outline: none;
+  background: var(--claude-white);
+  color: var(--claude-text)
+}
+
+.input-area button {
+  padding: 0 1.5rem;
+  background: var(--claude-blue);
+  color: #fff;
+  border: none;
+  border-radius: 8px;
+  font-family: inherit;
+  font-size: 0.875rem;
+  font-weight: 500;
+  cursor: pointer
+}
+
+.input-area button:hover {
+  background: var(--claude-blue-hover)
+}
+
+/* Welcome/message note */
+.note {
+  margin: 1rem 0;
+  padding: 0.75rem 1rem;
+  background: #f0f4f8;
+  border-radius: 12px;
+  font-size: 0.95rem;
+  line-height: 1.4
+}
+
+.note strong {
+  color: var(--claude-text)
+}

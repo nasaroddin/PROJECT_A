@@ -1338,7 +1338,7 @@ body::before {
 }
 
 .message.user .message-text {
-  color: var(--void-0);
+  color: var(--text-primary);
 }
 
 .message.error .message-text {

@@ -1,12 +1,14 @@
 from contextlib import asynccontextmanager
 import logging
-from fastapi import FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
+import uuid
+from fastapi import Body, FastAPI, HTTPException, Query, WebSocket, WebSocketDisconnect
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
 from src.app.core.config import settings
 from src.app.services.llm_service import llm_service
-from src.app.memory.database import init_db
+from src.app.memory.database import LEGACY_SESSION_ID, init_db
 from src.app.memory.memory_service import memory_service
+from src.app.memory.privacy import PrivacyViolationError
 import sqlite3
 import time
 import json
@@ -61,7 +63,8 @@ async def api_status():
         "status": "online",
         "latency_ms": 0,
         "timestamp": time.time(),
-        "version": "2.0.0"
+        "version": "2.0.0",
+        "model": settings.LLM_MODEL,
     }
 
 from pydantic import BaseModel
@@ -69,6 +72,31 @@ from src.app.services.planning_service import planning_service
 
 class ChatRequest(BaseModel):
     prompt: str
+    session_id: Optional[str] = None
+
+class SessionCreateRequest(BaseModel):
+    title: str = "New Chat"
+
+class MemoryFactCreateRequest(BaseModel):
+    key: str
+    value: str
+    importance: int = 1
+    category: str = "general"
+
+class MemoryFactUpdateRequest(BaseModel):
+    key: Optional[str] = None
+    value: Optional[str] = None
+    importance: Optional[int] = None
+    category: Optional[str] = None
+
+class MemoryCorrectRequest(BaseModel):
+    value: str
+    key: Optional[str] = None
+    importance: Optional[int] = None
+    category: Optional[str] = None
+
+class PurgeRequest(BaseModel):
+    confirm: bool = False
 
 class PlanRequest(BaseModel):
     name: str
@@ -78,17 +106,21 @@ class PlanRequest(BaseModel):
 
 @app.post("/chat")
 async def chat(request: ChatRequest):
-    response = await llm_service.generate_response(request.prompt)
-    return {"prompt": request.prompt, "response": response}
+    active_session = llm_service._resolve_session_id(request.session_id)
+    response = await llm_service.generate_response(request.prompt, session_id=active_session)
+    llm_service.schedule_memory_extraction(request.prompt, response, session_id=active_session)
+    return {"prompt": request.prompt, "response": response, "session_id": active_session}
 
 @app.websocket("/ws/chat")
 async def websocket_chat(websocket: WebSocket):
     await manager.connect(websocket)
+    ws_default_session = f"ws-{uuid.uuid4().hex[:12]}"
     try:
         # Send connection established message
         await manager.send_personal_message({
             "type": "connected",
-            "message": "Neural link established. Alfred is standing by, sir."
+            "message": "Neural link established. Alfred is standing by, sir.",
+            "session_id": ws_default_session,
         }, websocket)
 
         while True:
@@ -97,6 +129,7 @@ async def websocket_chat(websocket: WebSocket):
 
             if message.get("type") == "chat":
                 prompt = message.get("prompt", "")
+                session_id = (message.get("session_id") or "").strip() or ws_default_session
                 if not prompt:
                     await manager.send_personal_message({
                         "type": "error",
@@ -112,7 +145,7 @@ async def websocket_chat(websocket: WebSocket):
 
                 try:
                     # Stream the response
-                    await stream_llm_response(prompt, websocket)
+                    await stream_llm_response(prompt, websocket, session_id=session_id)
                 except Exception as e:
                     logger.exception("WebSocket chat transmission failed")
                     detail = getattr(e, "detail", None) or str(e) or type(e).__name__
@@ -140,49 +173,190 @@ async def websocket_chat(websocket: WebSocket):
     except Exception as e:
         manager.disconnect(websocket)
 
-async def stream_llm_response(prompt: str, websocket: WebSocket):
+async def stream_llm_response(prompt: str, websocket: WebSocket, session_id: str):
     """Stream LLM response token by token via WebSocket."""
     full_reply = ""
-    async for token in llm_service.stream_response(prompt):
+    async for token in llm_service.stream_response(prompt, session_id=session_id):
         full_reply += token
         await manager.send_personal_message({
             "type": "token",
             "text": token
         }, websocket)
 
+    llm_service.schedule_memory_extraction(prompt, full_reply, session_id=session_id)
     await manager.send_personal_message({
         "type": "complete",
-        "full_response": full_reply
+        "full_response": full_reply,
+        "session_id": session_id,
     }, websocket)
 
+@app.post("/memory/session")
+async def create_session(payload: Optional[SessionCreateRequest] = Body(default=None)):
+    title = payload.title if payload else "New Chat"
+    session = memory_service.create_session(title=title)
+    return {"session": session}
+
+@app.get("/memory/sessions")
+async def list_sessions(limit: int = Query(default=50, ge=1, le=200)):
+    return {"sessions": memory_service.list_sessions(limit=limit)}
+
+@app.get("/memory/history")
+async def get_history(
+    session_id: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=500),
+):
+    target_session = (session_id or "").strip() or LEGACY_SESSION_ID
+    messages = memory_service.get_session_history(target_session, limit=limit)
+    return {"session_id": target_session, "messages": messages}
+
 @app.post("/memory/fact")
-async def store_fact(key: str, value: str, importance: int = 1):
-    memory_service.store_fact(key, value, importance)
-    return {"status": "success", "stored": {key: value}}
+async def store_fact(
+    key: Optional[str] = Query(default=None),
+    value: Optional[str] = Query(default=None),
+    importance: int = Query(default=1),
+    category: str = Query(default="general"),
+    payload: Optional[MemoryFactCreateRequest] = Body(default=None),
+):
+    final_key = payload.key if payload is not None else key
+    final_value = payload.value if payload is not None else value
+    final_importance = payload.importance if payload is not None else importance
+    final_category = payload.category if payload is not None else category
+
+    if not final_key or not final_value:
+        raise HTTPException(status_code=400, detail="Both 'key' and 'value' are required.")
+
+    try:
+        stored = memory_service.upsert_fact(
+            key=final_key,
+            value=final_value,
+            importance=final_importance,
+            category=final_category,
+            source="manual",
+        )
+    except (PrivacyViolationError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+
+    return {"status": "success", "stored": {stored["key"]: stored["value"]}, "fact": stored}
 
 @app.get("/memory/facts")
 async def get_facts():
     return {"facts": memory_service.recall_facts()}
 
+@app.get("/memory/list")
+async def list_memories(
+    category: Optional[str] = Query(default=None),
+    q: Optional[str] = Query(default=None),
+    verification_status: Optional[str] = Query(default=None),
+    state: Optional[str] = Query(default=None),
+    include_conflicted: bool = Query(default=False),
+    include_inactive: bool = Query(default=False),
+    limit: int = Query(default=100, ge=1, le=500),
+):
+    return {
+        "facts": memory_service.list_memory_items(
+            category=category,
+            query=q,
+            verification_status=verification_status,
+            state=state,
+            include_conflicted=include_conflicted,
+            include_inactive=include_inactive,
+            limit=limit,
+        )
+    }
+
+@app.get("/memory/{fact_id}/evidence")
+async def get_memory_evidence(
+    fact_id: int,
+    context_window: int = Query(default=1, ge=0, le=3),
+):
+    if fact_id < 1:
+        raise HTTPException(status_code=400, detail="Memory ID must be a positive integer.")
+    bundle = memory_service.get_memory_evidence(fact_id, context_window=context_window)
+    if not bundle:
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return bundle
+
+@app.post("/memory/{fact_id}/correct")
+async def correct_memory(fact_id: int, payload: MemoryCorrectRequest):
+    if fact_id < 1:
+        raise HTTPException(status_code=400, detail="Memory ID must be a positive integer.")
+    try:
+        corrected = memory_service.correct_memory_item(
+            memory_id=fact_id,
+            value=payload.value,
+            key=payload.key,
+            importance=payload.importance,
+            category=payload.category,
+        )
+    except (PrivacyViolationError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="An active memory with that canonical key already exists.")
+
+    if not corrected:
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return {"status": "corrected", "fact": corrected}
+
+@app.post("/memory/{fact_id}/retract")
+async def retract_memory(
+    fact_id: int,
+    confirm: bool = Query(default=False),
+    payload: Optional[PurgeRequest] = Body(default=None),
+):
+    if fact_id < 1:
+        raise HTTPException(status_code=400, detail="Memory ID must be a positive integer.")
+    confirmed = confirm or (payload.confirm if payload is not None else False)
+    if not confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirmation required: pass confirm=true to retract a memory.",
+        )
+    retracted = memory_service.retract_memory_item(fact_id)
+    if not retracted:
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return {"status": "retracted", "fact": retracted}
+
+@app.patch("/memory/{fact_id}")
+async def update_memory(fact_id: int, payload: MemoryFactUpdateRequest):
+    try:
+        updated = memory_service.update_fact(
+            fact_id=fact_id,
+            key=payload.key,
+            value=payload.value,
+            importance=payload.importance,
+            category=payload.category,
+        )
+    except (PrivacyViolationError, ValueError) as e:
+        raise HTTPException(status_code=400, detail=str(e))
+    except sqlite3.IntegrityError:
+        raise HTTPException(status_code=409, detail="A memory with that canonical key already exists.")
+
+    if not updated:
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return {"status": "success", "fact": updated}
+
+@app.delete("/memory/{fact_id}")
+async def delete_memory(fact_id: int):
+    if not memory_service.delete_fact(fact_id):
+        raise HTTPException(status_code=404, detail="Memory not found.")
+    return {"status": "deleted", "id": fact_id}
+
 @app.get("/memory/stats")
-async def memory_stats():
-    from src.app.memory.database import DB_PATH
-    with sqlite3.connect(DB_PATH) as conn:
-        cur = conn.cursor()
-        cur.execute("SELECT COUNT(*) FROM conversations")
-        messages = cur.fetchone()[0]
-        cur.execute("SELECT COUNT(*) FROM long_term_memory")
-        facts = cur.fetchone()[0]
-    return {"messages": messages, "facts": facts}
+async def memory_stats(session_id: Optional[str] = Query(default=None)):
+    return memory_service.get_stats(session_id=session_id)
 
 @app.post("/memory/purge")
-async def purge_memory():
-    from src.app.memory.database import DB_PATH
-    with sqlite3.connect(DB_PATH) as conn:
-        cur = conn.cursor()
-        cur.execute("DELETE FROM conversations")
-        cur.execute("DELETE FROM long_term_memory")
-        conn.commit()
+async def purge_memory(
+    confirm: bool = Query(default=False),
+    payload: Optional[PurgeRequest] = Body(default=None),
+):
+    confirmed = confirm or (payload.confirm if payload is not None else False)
+    if not confirmed:
+        raise HTTPException(
+            status_code=400,
+            detail="Confirmation required: pass confirm=true to purge all memory.",
+        )
+    memory_service.purge_all(confirm=True)
     return {"status": "success", "message": "Memory purged"}
 
 # --- Autonomous Planning Endpoints ---
